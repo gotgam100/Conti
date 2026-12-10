@@ -3148,3 +3148,9 @@ body {
     font-size: 15px;
   }
 }
+
+/* 글쓰기 중이 아니면 글 칸을 직접 누를 수 없게: 누르면 상자가 받아서 고르기 → 한 번 더 누르면 글쓰기.
+   (아이패드는 글 칸을 누르면 스스로 초점을 줘서 바로 글쓰기가 되어 버린다) */
+.note-box:not(.editing) .note-text {
+  pointer-events: none;
+}
