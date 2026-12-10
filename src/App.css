@@ -3096,3 +3096,55 @@ body {
   width: 70%;
   height: 70%;
 }
+
+/* ---------- 처음 사용법 카드 ---------- */
+.help-card {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 28px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 16px 18px 14px;
+  border: 1px solid var(--sk-line);
+  border-radius: 14px;
+  background: var(--sk-window);
+  color: var(--sk-ink);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.help-card-title {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.help-card ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.help-card li + li {
+  margin-top: 4px;
+}
+.help-card b {
+  color: var(--caret);
+}
+.help-card .settings-btn {
+  display: block;
+  height: 32px;
+  margin-left: auto;
+  padding: 0 18px;
+}
+@media (pointer: coarse) {
+  .help-card {
+    width: min(560px, calc(100vw - 40px));
+    font-size: 16px;
+  }
+  .help-card-title {
+    font-size: 18px;
+  }
+  .help-card .settings-btn {
+    height: 42px;
+    font-size: 15px;
+  }
+}

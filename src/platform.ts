@@ -13,8 +13,12 @@ export const hasNativeMenu = isTauri() && !isTouchDevice;
 const LONG_PRESS_MS = 500;
 
 function isEditable(el: EventTarget | null): boolean {
-  // 설명창은 꾹 누르면 옮기기 모드라서 메뉴를 띄우지 않는다
-  return el instanceof HTMLElement && (el.isContentEditable || el.closest("input, textarea, .note-box, .popover, .tool-panel, .fmenu") !== null);
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.isContentEditable) return true;
+  // 설명창 · 글상자는 글을 쓰는 중에만 글자 선택, 아니면 꾹 누르기 = 메뉴
+  const box = el.closest(".note-box");
+  if (box) return box.classList.contains("editing");
+  return el.closest("input, textarea, .popover, .tool-panel, .fmenu") !== null;
 }
 
 /**

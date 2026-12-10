@@ -93,10 +93,27 @@ export function selectAt(sceneId: string, part: number, x: number, y: number) {
 }
 
 /**
- * 페이지 위에서 누르기 시작. 도구에 맞는 동작을 돌려준다 (없으면 null).
- * stylus = 펜슬 · 펜 태블릿처럼 필압이 있는 입력
+ * 고른 것의 몸통을 누르면 옮기기 (프레임 · 기호). 고른 게 아니면 null.
+ * 손가락(아이패드)과 마우스는 어느 도구에서나 이렇게 옮긴다. 펜슬은 도구대로 그린다.
  */
-export function startAction(sceneId: string, part: number, clientX: number, clientY: number, pressure: number, stylus: boolean): Gesture | null | undefined {
+export function grabSelected(sceneId: string, part: number, clientX: number, clientY: number): Gesture | null {
+  const el = pageEl(sceneId, part);
+  const scene = sceneOf(sceneId);
+  if (!el || !scene) return null;
+  const p = toPage(el, clientX, clientY);
+  const st = getState();
+  const sym = symbolAt(scene, part, p.x, p.y);
+  if (sym) return st.selectedSymId === sym.id ? moveSymbol(sceneId, sym, clientX, clientY) : null;
+  const c = frameAt(scene, part, p.x, p.y);
+  if (c && st.selectedCutId === c.id && st.adjustCutId !== c.id) return moveFrame(sceneId, c.id, clientX, clientY);
+  return null;
+}
+
+/**
+ * 페이지 위에서 누르기 시작. 도구에 맞는 동작을 돌려준다 (없으면 null).
+ * stylus = 펜슬 · 펜 태블릿처럼 필압이 있는 입력, pencil = 아이패드 애플 펜슬
+ */
+export function startAction(sceneId: string, part: number, clientX: number, clientY: number, pressure: number, stylus: boolean, pencil = false): Gesture | null | undefined {
   const el = pageEl(sceneId, part);
   const scene = sceneOf(sceneId);
   if (!el || !scene) return null;
@@ -106,6 +123,12 @@ export function startAction(sceneId: string, part: number, clientX: number, clie
   if (t.picking) {
     void pickColor(scene, part, p0.x, p0.y);
     return null;
+  }
+
+  // 마우스: 프레임 · 글상자 · 기호 도구에서도 고른 것을 누르면 옮긴다 (그리기 도구는 그 위에 그린다)
+  if (!pencil && (t.mode === "frame" || t.mode === "text" || t.mode === "symbol")) {
+    const g = grabSelected(sceneId, part, clientX, clientY);
+    if (g) return g;
   }
 
   switch (t.mode) {

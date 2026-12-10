@@ -2,11 +2,8 @@ import { memo, useEffect, useRef, useState, type PointerEvent as RPointerEvent }
 import { DESC_PAD, FULL_TEXT_GAP, GUTTER, M_SIDE, PAGE_W, boxLayout, descLayout, descSnap, frameRect, lineHeight } from "../layout";
 import type { Cut, TextItem } from "../model";
 import { beginGesture, deleteDesc, deleteText, draftCut, draftText, endGesture, getState, selectOnly, update, updateLive } from "../store";
-import { contextMenu } from "../menu";
+import { openBoardPopover } from "./BoardPopover";
 import { isTouchDevice } from "../platform";
-import { Icon } from "../icons";
-
-const LONG_PRESS_MS = 450;
 
 type Edge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 const EDGES: Edge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
@@ -41,6 +38,8 @@ type BoxProps = {
   setRect: (r: { x: number; y: number; w: number; h: number }, edge: Edge) => void;
   setText: (v: string) => void;
   remove: () => void;
+  /** 꾹 누르기 · 우클릭 메뉴 */
+  openMenu: (x: number, y: number) => void;
   /** 글을 다 지우고 나가면 없앤다 (글상자) */
   removeIfEmpty?: boolean;
 };
@@ -70,17 +69,21 @@ const NoteBox = memo(function NoteBox(p: BoxProps) {
     if (!p.selected) area.current?.blur();
   }, [p.selected]);
 
-  // 옮기는 동안은 손가락으로 끌어도 화면이 스크롤되지 않게
+  // 고른 상자를 손가락으로 끄는 동안은 화면이 스크롤되지 않게
+  const grabRef = useRef(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const stop = (e: TouchEvent) => {
-      if (movingRef.current && e.cancelable) e.preventDefault();
+      if ((grabRef.current || movingRef.current) && e.cancelable) e.preventDefault();
     };
     el.addEventListener("touchmove", stop, { passive: false });
     return () => el.removeEventListener("touchmove", stop);
   }, []);
 
+  // 누르기 → 고르기, 고른 것을 한 번 더 누르기 → 글쓰기, 고른 것을 끌기 → 옮기기, 꾹 누르기 → 메뉴
+  const tapRef = useRef<"select" | "edit" | null>(null);
+  const menuRef = useRef(false);
   const onPointerDown = (e: RPointerEvent) => {
     if (e.button !== 0 || editing) return;
     // 그리기 · 프레임 · 기호 도구일 때 마우스와 펜슬은 그 위에 그린다 (페이지가 받는다)
@@ -92,39 +95,54 @@ const NoteBox = memo(function NoteBox(p: BoxProps) {
     const sx = e.clientX;
     const sy = e.clientY;
     const id = e.pointerId;
-    let moved = false;
+    const wasSelected = p.selected;
+    // 손가락은 고른 상자만 끌어 옮긴다 (고르지 않은 상자 위에서 끌면 화면 스크롤). 마우스는 언제나
+    const canMove = wasSelected || e.pointerType === "mouse";
+    grabRef.current = canMove && e.pointerType === "touch";
+    menuRef.current = false;
+    tapRef.current = null;
     let start = p.pos();
-    const timer = window.setTimeout(() => {
-      // 꾹 눌렀다: 옮기기 모드
-      movingRef.current = true;
-      setMoving(true);
-      p.onSelect();
-      try {
-        el.setPointerCapture(id);
-      } catch {
-        /* 무시 */
-      }
-      start = p.pos();
-      beginGesture();
-      navigator.vibrate?.(10);
-    }, LONG_PRESS_MS);
+    let moved = false;
     const move = (ev: PointerEvent) => {
-      if (movingRef.current) p.setPos(start.x + (ev.clientX - sx) / p.zoom, start.y + (ev.clientY - sy) / p.zoom);
-      else if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+      if (menuRef.current) return;
+      const dx = ev.clientX - sx;
+      const dy = ev.clientY - sy;
+      if (!movingRef.current) {
+        if (Math.hypot(dx, dy) < 5) return;
         moved = true;
-        window.clearTimeout(timer);
+        if (!canMove) return;
+        movingRef.current = true;
+        setMoving(true);
+        if (!wasSelected) p.onSelect();
+        try {
+          el.setPointerCapture(id);
+        } catch {
+          /* 무시 */
+        }
+        start = p.pos();
+        beginGesture();
       }
+      p.setPos(start.x + dx / p.zoom, start.y + dy / p.zoom);
     };
     const up = () => {
-      window.clearTimeout(timer);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
+      grabRef.current = false;
       if (movingRef.current) {
         movingRef.current = false;
         setMoving(false);
         endGesture();
-      } else if (!moved) focusNow(); // 누른 순간에 초점을 줘야 아이패드 키보드가 뜬다
+        return;
+      }
+      if (moved || menuRef.current) return;
+      if (wasSelected) {
+        tapRef.current = "edit";
+        focusNow(); // 누른 순간에 초점을 줘야 아이패드 키보드가 뜬다
+      } else {
+        tapRef.current = "select";
+        p.onSelect();
+      }
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -171,7 +189,6 @@ const NoteBox = memo(function NoteBox(p: BoxProps) {
     el.addEventListener("pointercancel", up);
   };
 
-  const label = p.kind === "desc" ? "설명창 삭제" : "글상자 삭제";
   return (
     <div
       ref={ref}
@@ -182,14 +199,19 @@ const NoteBox = memo(function NoteBox(p: BoxProps) {
       onPointerDown={onPointerDown}
       onClick={(e) => {
         // 손가락으로 누른 뒤 따라오는 click에서도 한 번 더 (아이패드가 키보드를 띄우는 확실한 순간)
-        if (!editing && !movingRef.current && (p.interactive || isTouchDevice)) {
+        if (tapRef.current === "edit" && !editing) {
           e.stopPropagation();
           focusNow();
         }
+        tapRef.current = null;
       }}
       onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (movingRef.current || editing) return;
+        menuRef.current = true;
         p.onSelect();
-        contextMenu(e, [{ label, action: p.remove }]);
+        p.openMenu(e.clientX, e.clientY);
       }}
     >
       <textarea
@@ -214,22 +236,6 @@ const NoteBox = memo(function NoteBox(p: BoxProps) {
           {EDGES.map((ed) => (
             <div key={ed} data-ui className={`desc-h desc-h-${ed}`} onPointerDown={(e) => startSize(e, ed)} />
           ))}
-        </>
-      )}
-      {p.selected && !editing && !moving && (
-        <>
-          <button
-            data-ui
-            className="note-x"
-            title={label}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              p.remove();
-            }}
-          >
-            <Icon name="close" size={9} />
-          </button>
         </>
       )}
     </div>
@@ -331,6 +337,7 @@ export function DescView({ cut, sceneId, textSize, zoom, selected, selectMode }:
         }, `text:${cut.id}`)
       }
       remove={() => deleteDesc(cut.id)}
+      openMenu={(x, y) => openBoardPopover({ kind: "desc", id: cut.id }, x, y)}
     />
   );
 }
@@ -384,6 +391,7 @@ export function TextView({ item, sceneId, zoom, selected, interactive }: { item:
         }, `ttext:${item.id}`)
       }
       remove={() => deleteText(item.id)}
+      openMenu={(x, y) => openBoardPopover({ kind: "text", id: item.id }, x, y)}
     />
   );
 }

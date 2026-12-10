@@ -30,6 +30,7 @@ import { pencilDoubleTap, setDrawTool, type Mode } from "./drawing";
 import { TOOL_INFO, setToolbar, useToolbar, visibleTools, type ToolId } from "./toolbarTools";
 import { ToolbarEditor, ZoomPopover } from "./ToolbarPopovers";
 import { ProjectFilesDialog } from "./ProjectFilesDialog";
+import { HelpCard } from "./HelpCard";
 import { tidyScene } from "./board/tidy";
 
 function runTool(id: ToolId) {
@@ -425,6 +426,7 @@ export function App() {
         />
       )}
       <ProjectFilesDialog />
+      <HelpCard />
       <FallbackMenu />
       {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
     </div>

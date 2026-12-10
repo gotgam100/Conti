@@ -149,8 +149,6 @@ export function SymbolLayer({ symbols, live, selectedId, zoom, editable }: Props
       };
       grips = [corner("c1", L, T), corner("c2", R, T), corner("c3", R, B), corner("c4", L, B), corner("rot", cx, T - 18)];
     }
-    // 옮기기 손잡이: 상자 아래 가운데 (기호를 가리지 않게)
-    grips.push({ g: "move", x: b.x + b.w / 2, y: b.y + b.h + 12 });
   }
   const rotLine = sel && !line ? grips.find((g) => g.g === "rot") : null;
   const rotBase = sel && !line ? rotPt((sel.x1 + sel.x2) / 2, Math.min(sel.y1, sel.y2), (sel.x1 + sel.x2) / 2, (sel.y1 + sel.y2) / 2, sel.rot ?? 0) : null;

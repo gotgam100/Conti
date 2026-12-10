@@ -3,17 +3,10 @@ import { usePinchZoom } from "../pinchZoom";
 import { FOOTER_Y, M_SIDE, M_TOP, PAGE_H, PAGE_W, cutLabels, frameRect, nextFrameSpot, paginate, type PageLayout } from "../layout";
 import { useSettings, getSettings } from "../settings";
 import {
-  unconfirmCut,
-  confirmCut,
   addCut,
-  addDesc,
   addPage,
   addScene,
-  deletePage,
-  deleteCut,
-  draftCut,
   draftScene,
-  duplicateCut,
   findCut,
   getState,
   selectOnly,
@@ -21,7 +14,7 @@ import {
   update,
   useApp,
 } from "../store";
-import { ALL_RATIOS, newCut, ratioLabel, type Cut, type Scene, type Stroke } from "../model";
+import { newCut, type Cut, type Scene, type Stroke } from "../model";
 import { importImage, isImageFile } from "../imageAssets";
 import { SceneHeader } from "./SceneHeader";
 import { FrameView } from "./FrameView";
@@ -30,10 +23,9 @@ import { SymbolLayer } from "./SymbolLayer";
 import { ToolPanel } from "./ToolPanel";
 import { DrawLayer } from "./DrawLayer";
 import { useLive } from "./live";
-import { PAGE_BOX, frameAt, pageUnder, sceneOf, selectAt, startAction, symbolAt, toPage, type Gesture } from "./interact";
+import { PAGE_BOX, frameAt, grabSelected, pageUnder, sceneOf, selectAt, startAction, symbolAt, toPage, type Gesture } from "./interact";
 import { convertStroke, getDrawTool, useDrawTool } from "../drawing";
-import { contextMenu, type MenuEntry } from "../menu";
-import { SymPopover, openSymPopover } from "./SymPopover";
+import { BoardPopover, isBoardPopoverOpen, openBoardPopover } from "./BoardPopover";
 import { Icon } from "../icons";
 import { projectTitle } from "../io";
 import { isTouchDevice } from "../platform";
@@ -44,23 +36,8 @@ export function scrollToScene(sceneId: string) {
   if (el && desk) desk.scrollTo({ top: el.offsetTop - 24, behavior: "smooth" });
 }
 
-export async function pickImageFile(): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = () => resolve(input.files?.[0] ?? null);
-    input.click();
-  });
-}
-
-export async function setCutImage(cutId: string, file: Blob) {
-  const img = await importImage(file);
-  update((d) => {
-    const c = draftCut(d, cutId);
-    if (c) c.image = img;
-  });
-}
+export { pickImageFile, setCutImage } from "./imageActions";
+import { setCutImage, pickImageFile } from "./imageActions";
 
 /** 그림 파일을 새 컷으로 들인다. at이 있으면 그 자리에, 없으면 씬 끝 빈자리에 */
 export async function insertImageCuts(sceneId: string, files: File[], at?: { page: number; x: number; y: number }) {
@@ -78,85 +55,6 @@ export async function insertImageCuts(sceneId: string, files: File[], at?: { pag
       pos = { ...pos, x: pos.x + 14, y: pos.y + 14 };
     } else addCut(sceneId, { image: img });
   }
-}
-
-/** 프레임 우클릭(아이패드는 꾹 누르기) 메뉴 */
-export function cutMenu(sceneId: string, cut: Cut): MenuEntry[] {
-  const settings = getSettings();
-  const apply = (all: boolean) =>
-    update((d) => {
-      for (const s of d.scenes) {
-        if (!all && s.id !== sceneId) continue;
-        for (const c of s.cuts)
-          if (c.confirmed === cut.confirmed) {
-            c.width = cut.width;
-            c.ratio = cut.ratio;
-          }
-      }
-    });
-  return [
-    { label: "복제", action: () => duplicateCut(cut.id) },
-    cut.confirmed ? { label: "컷 확정 취소", action: () => unconfirmCut(cut.id) } : { label: "컷 확정", action: () => confirmCut(cut.id) },
-    { label: "설명창 추가", enabled: cut.confirmed && !cut.desc, action: () => addDesc(cut.id) },
-    {
-      label: "그림 및 이미지 지우기",
-      enabled: cut.strokes.length > 0 || !!cut.image,
-      action: () =>
-        update((d) => {
-          const c = draftCut(d, cut.id);
-          if (c) {
-            c.strokes = [];
-            c.image = null;
-          }
-        }),
-    },
-    {
-      label: cut.image ? "이미지 바꾸기…" : "이미지 넣기…",
-      action: async () => {
-        const f = await pickImageFile();
-        if (f) await setCutImage(cut.id, f);
-      },
-    },
-    {
-      label: "화면비",
-      submenu: ALL_RATIOS.filter((r) => settings.snapRatios.includes(r.value) || Math.abs(r.value - cut.ratio) < 0.005).map((r) => ({
-        label: ratioLabel(r.value),
-        checked: Math.abs(r.value - cut.ratio) < 0.005,
-        action: () =>
-          update((d) => {
-            const c = draftCut(d, cut.id);
-            if (c) c.ratio = r.value;
-          }),
-      })),
-    },
-    {
-      label: "크기 적용",
-      submenu: [
-        { label: "이 씬의 모든 컷에", action: () => apply(false) },
-        { label: "모든 씬의 모든 컷에", action: () => apply(true) },
-      ],
-    },
-    "-",
-    { label: "컷 삭제", action: () => deleteCut(cut.id) },
-  ];
-}
-
-function pageMenu(sceneId: string, part: number, pt: { x: number; y: number }): MenuEntry[] {
-  const scene = sceneOf(sceneId);
-  return [
-    {
-      label: "여기에 컷 추가",
-      action: () => {
-        const s = getSettings();
-        const cut: Cut = { ...newCut(s.defaultWidth, s.defaultRatio, { page: part, x: pt.x, y: pt.y }), confirmed: true };
-        update((d) => draftScene(d, sceneId)?.cuts.push(cut));
-        setUi({ selectedCutId: cut.id, selectedSymId: null, activeSceneId: sceneId });
-      },
-    },
-    "-",
-    { label: "아래에 페이지 추가", action: () => addPage(sceneId, part + 1) },
-    { label: "이 페이지 삭제", enabled: (scene?.pages.length ?? 1) > 1, action: () => deletePage(sceneId, part) },
-  ];
 }
 
 export function Board() {
@@ -239,7 +137,7 @@ export function Board() {
   return (
     <div className="board-area">
       <ToolPanel />
-      <SymPopover />
+      <BoardPopover />
       <div
         ref={deskRef}
         className={`desk board mode-${tool.mode}${tool.picking ? " picking" : ""}`}
@@ -334,12 +232,13 @@ const Page = memo(function Page({ page, pageNo, total, title, zoom, textSize, sh
       // 손가락: 화면 스크롤은 그대로, 가볍게 누르면 고르기만
       const sx = e.clientX;
       const sy = e.clientY;
+      const t0 = performance.now();
       const up = (ev: PointerEvent) => {
         window.removeEventListener("pointerup", up);
         if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) return;
+        // 꾹 눌렀으면 메뉴가 떴다: 고르기만 이미 했다
+        if (performance.now() - t0 > 450 || isBoardPopoverOpen()) return;
         const p = toPage(ref.current!, sx, sy);
-        const sym = symbolAt(scene, part, p.x, p.y);
-        if (sym && getState().selectedSymId === sym.id) return openSymPopover(sym.id, sx, sy);
         selectAt(scene.id, part, p.x, p.y);
       };
       window.addEventListener("pointerup", up);
@@ -367,6 +266,7 @@ const Page = memo(function Page({ page, pageNo, total, title, zoom, textSize, sh
 
   // ---------- 아이패드 애플 펜슬: 터치 이벤트로 받는다 (포인터 이벤트로 받으면 첫 획이 스크롤로 넘어가 끊긴다) ----------
   const gestures = useRef(new Map<number, Gesture>());
+  const fingers = useRef(new Set<number>());
   const sceneId = scene.id;
   useEffect(() => {
     const el = ref.current;
@@ -378,9 +278,28 @@ const Page = memo(function Page({ page, pageNo, total, title, zoom, textSize, sh
         const target = t.target as HTMLElement;
         if (target.closest?.("[data-ui], .scene-header, .popover")) continue;
         hit = true;
-        const g = startAction(sceneId, part, t.clientX, t.clientY, t.force || 0.5, true);
+        const g = startAction(sceneId, part, t.clientX, t.clientY, t.force || 0.5, true, true);
         if (g) gestures.current.set(t.identifier, g);
       }
+      // 손가락 하나: 고른 프레임 · 기호를 누르면 옮기기 (아니면 화면이 스크롤된다)
+      if (!hit && e.touches.length === 1) {
+        const t = e.changedTouches[0];
+        const target = t.target as HTMLElement;
+        if (!isStylusTouch(t) && !target.closest?.("[data-ui], .scene-header, .popover, .note-box")) {
+          const g = grabSelected(sceneId, part, t.clientX, t.clientY);
+          if (g) {
+            gestures.current.set(t.identifier, g);
+            fingers.current.add(t.identifier);
+          }
+        }
+      }
+      // 두 번째 손가락이 닿으면 (확대 · 축소) 손가락 옮기기는 멈춘다
+      if (e.touches.length > 1)
+        for (const id of fingers.current) {
+          gestures.current.get(id)?.end();
+          gestures.current.delete(id);
+          fingers.current.delete(id);
+        }
       if (hit && e.cancelable) e.preventDefault();
     };
     const move = (e: TouchEvent) => {
@@ -389,6 +308,8 @@ const Page = memo(function Page({ page, pageNo, total, title, zoom, textSize, sh
         const g = gestures.current.get(t.identifier);
         if (!g) continue;
         hit = true;
+        // 꾹 눌러 메뉴가 떴으면 옮기지 않는다
+        if (fingers.current.has(t.identifier) && isBoardPopoverOpen()) continue;
         g.move(t.clientX, t.clientY, t.force || 0.5);
       }
       if (hit && e.cancelable) e.preventDefault();
@@ -398,6 +319,7 @@ const Page = memo(function Page({ page, pageNo, total, title, zoom, textSize, sh
         const g = gestures.current.get(t.identifier);
         if (!g) continue;
         gestures.current.delete(t.identifier);
+        fingers.current.delete(t.identifier);
         g.end();
       }
     };
@@ -413,22 +335,24 @@ const Page = memo(function Page({ page, pageNo, total, title, zoom, textSize, sh
     };
   }, [sceneId, part]);
 
+  // 우클릭(맥) · 꾹 누르기(아이패드): 누른 것의 메뉴
   const onContextMenu = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest(".scene-header, .note-box, input, textarea")) return;
+    e.preventDefault();
     const p = toPage(ref.current!, e.clientX, e.clientY);
     const sym = symbolAt(scene, part, p.x, p.y);
     if (sym) {
-      e.preventDefault();
       selectOnly("sym", sym.id, scene.id);
-      return openSymPopover(sym.id, e.clientX, e.clientY);
+      return openBoardPopover({ kind: "sym", id: sym.id }, e.clientX, e.clientY);
     }
     const c = frameAt(scene, part, p.x, p.y);
     if (c) {
-      setUi({ selectedCutId: c.id, selectedSymId: null, activeSceneId: scene.id });
-      return contextMenu(e, cutMenu(scene.id, c));
+      selectOnly("cut", c.id, scene.id);
+      return openBoardPopover({ kind: "cut", id: c.id }, e.clientX, e.clientY);
     }
-    contextMenu(e, pageMenu(scene.id, part, p));
+    selectOnly(null, null);
+    openBoardPopover({ kind: "page", sceneId: scene.id, part, x: Math.round(p.x), y: Math.round(p.y) }, e.clientX, e.clientY);
   };
 
   const onDoubleClick = async (e: React.MouseEvent) => {

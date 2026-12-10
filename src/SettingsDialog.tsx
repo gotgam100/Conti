@@ -10,6 +10,7 @@ import { Group, Popup, Row, SettingsIcon, Switch, type IconName, type IconTone }
 import { isTouchDevice } from "./platform";
 import { isTauri } from "@tauri-apps/api/core";
 import { defaultSaveFolder, type SaveFolder } from "./io";
+import { showHelp } from "./HelpCard";
 
 /** 기본 저장 폴더 (맥 · 윈도우). 아이패드는 저장 창에서 iCloud · 이 iPad를 고른다 */
 function SaveFolderRow() {
@@ -148,6 +149,20 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
                   </Row>
                   <Row icon="line" tone="gray" label="사이드바">
                     <Switch label="사이드바" checked={s.sidebar} onChange={(v) => patchSettings({ sidebar: v })} />
+                  </Row>
+                </Group>
+                <Group title="도움말">
+                  <Row icon="hint" tone="orange" label="쓰는 법" sub="누르기 · 끌기 · 꾹 누르기 세 가지만 기억하면 돼요.">
+                    <button
+                      type="button"
+                      className="settings-btn"
+                      onClick={() => {
+                        onClose();
+                        showHelp();
+                      }}
+                    >
+                      다시 보기
+                    </button>
                   </Row>
                 </Group>
               </div>

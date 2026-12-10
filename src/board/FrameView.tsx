@@ -7,7 +7,7 @@ import { imagePlacement } from "../imageAssets";
 import { Icon } from "../icons";
 import { DrawLayer } from "./DrawLayer";
 import { ShotPopover } from "./ShotPopover";
-import { moveFrame, snapRatio } from "./interact";
+import { snapRatio } from "./interact";
 
 type Props = {
   cut: Cut;
@@ -102,27 +102,6 @@ export const FrameView = memo(function FrameView({ cut, sceneId, label, zoom, se
     el.addEventListener("pointercancel", up);
   };
 
-  /** 손가락 · 펜슬로 프레임을 옮기는 손잡이 */
-  const onMoveHandle = (e: RPointerEvent) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    select();
-    const el = e.currentTarget as HTMLElement;
-    el.setPointerCapture(e.pointerId);
-    const g = moveFrame(sceneId, cut.id, e.clientX, e.clientY);
-    const move = (ev: PointerEvent) => g.move(ev.clientX, ev.clientY, ev.pressure);
-    const up = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
-      g.end();
-    };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-  };
-
   // 이미지 위치 조정 중: 휠로 확대
   useEffect(() => {
     const el = frameRef.current;
@@ -197,12 +176,6 @@ export const FrameView = memo(function FrameView({ cut, sceneId, label, zoom, se
             {EDGES.map((ed) => (
               <div key={ed} data-ui className={`fh fh-${ed}`} onPointerDown={(e) => startResize(e, ed)} />
             ))}
-            {/* 끝을 잡고 크기를 바꾸는 동안에는 숨긴다 */}
-            {!badge && (
-              <div data-ui className="h-move" title="끌어서 옮기기" onPointerDown={onMoveHandle}>
-                <Icon name="moveAll" size={16} />
-              </div>
-            )}
           </>
         )}
         {selected && !cut.confirmed && (

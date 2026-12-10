@@ -30,7 +30,7 @@ import {
 type Tool = "select" | PlanKind;
 
 const TOOLS: { tool: Tool; icon: IconName; label: string; key: string; hint: string }[] = [
-  { tool: "select", icon: "pointer", label: "선택", key: "V", hint: "끌어서 옮깁니다. 꾹 누르면 색 · 컷 연결 · 삭제 메뉴, 꾹 누른 채 끌면 무빙(점선 동선)이 생기고 여러 번 이어 만들 수 있습니다." },
+  { tool: "select", icon: "pointer", label: "선택", key: "V", hint: "누르면 고르고, 끌면 옮깁니다. 꾹 누르면(맥은 우클릭) 색 · 컷 연결 · 무빙 추가 · 삭제 메뉴가 열립니다." },
   { tool: "wall", icon: "wall", label: "벽", key: "W", hint: "끌어서 벽을 그립니다. 끝점끼리 저절로 붙고, ⌥를 누르면 격자를 무시합니다." },
   { tool: "rect", icon: "rect", label: "가구·소품", key: "F", hint: "끌어서 크기를 정하거나 눌러서 기본 크기로 놓습니다." },
   { tool: "door", icon: "door", label: "문", key: "D", hint: "눌러서 문을 놓습니다. 고른 뒤 파란 점을 돌려 방향을 바꿉니다." },
@@ -146,7 +146,6 @@ export function PlanView() {
   const suppressMenu = useRef(false);
   const [pop, setPop] = useState<{ id: string; step: number | null; x: number; y: number } | null>(null);
   const movingRef = useRef(false);
-  const [moving, setMoving] = useState(false);
   useEffect(() => {
     const el = svgRef.current;
     if (!el) return;
@@ -214,58 +213,28 @@ export function PlanView() {
       if (!item) return;
       el.setPointerCapture(e.pointerId);
       const start = JSON.parse(JSON.stringify(item)) as PlanItem;
-      let mode: "wait" | "armed" | "drag" | "move" = "wait";
-      let newIdx = -1;
-      // 꾹 누르기: 그대로 떼면 팝업, 끌면 무빙
+      let mode: "wait" | "menu" | "drag" = "wait";
+      // 꾹 누르기: 메뉴 (모든 화면에서 같다). 끌면 옮기기
       const sx = e.clientX;
       const sy = e.clientY;
       const timer = window.setTimeout(() => {
         if (mode !== "wait") return;
-        mode = "armed";
+        mode = "menu";
         suppressMenu.current = true;
-        movingRef.current = true;
-        setMoving(true);
         navigator.vibrate?.(10);
-      }, 420);
-      const startMove = () => {
-        mode = "move";
-        beginGesture();
-        const steps = [{ x: start.x, y: start.y, rot: start.rot }, ...(start.moves ?? [])];
-        const last = steps[steps.length - 1];
-        newIdx = steps.length - 1;
-        mutate((items) => {
-          const it = items.find((p) => p.id === id);
-          if (it) it.moves = [...(it.moves ?? []), { x: last.x, y: last.y, rot: last.rot }];
-        }, true);
-        setSelStep(newIdx);
-      };
+        setPop({ id, step: stepIdx, x: sx, y: sy });
+      }, 450);
       const move = (ev: PointerEvent) => {
+        if (mode === "menu") return;
         const [qx, qy] = toPage(ev.clientX, ev.clientY);
         let dx = qx - px;
         let dy = qy - py;
-        if (mode === "armed") {
-          if (Math.hypot(dx, dy) < 4) return;
-          if (!MOVABLE.includes(start.kind)) return;
-          startMove();
-        }
         if (mode === "wait") {
           if (Math.hypot(dx, dy) < 3) return;
           window.clearTimeout(timer);
           mode = "drag";
+          movingRef.current = true;
           beginGesture();
-        }
-        if (mode === "move") {
-          const steps = [{ x: start.x, y: start.y, rot: start.rot }, ...(start.moves ?? [])];
-          const last = steps[steps.length - 1];
-          const nx = clampX(ev.altKey ? last.x + dx : snap(last.x + dx, true));
-          const ny = clampY(ev.altKey ? last.y + dy : snap(last.y + dy, true));
-          // 인물은 걸어가는 쪽을 바라본다
-          const rot = start.kind === "person" && Math.hypot(nx - last.x, ny - last.y) > 4 ? Math.round((Math.atan2(ny - last.y, nx - last.x) * 180) / Math.PI) : last.rot;
-          mutate((items) => {
-            const it = items.find((p) => p.id === id);
-            if (it?.moves?.[newIdx]) it.moves[newIdx] = { x: nx, y: ny, rot };
-          }, true);
-          return;
         }
         // 끌어 옮기기: 무빙 자리를 눌렀으면 그 자리만, 아니면 원래 자리만 (무빙 자리는 그대로)
         const base = stepIdx !== null && start.moves?.[stepIdx] ? start.moves[stepIdx] : start;
@@ -292,32 +261,9 @@ export function PlanView() {
         el.removeEventListener("pointermove", move);
         el.removeEventListener("pointerup", up);
         el.removeEventListener("pointercancel", up);
-        if (mode === "armed") {
-          movingRef.current = false;
-          setMoving(false);
-          setPop({ id, step: stepIdx, x: sx, y: sy });
-          window.setTimeout(() => (suppressMenu.current = false), 600);
-        } else if (mode === "move") {
-          movingRef.current = false;
-          setMoving(false);
-          // 거의 안 움직였으면 무빙을 만들지 않는다
-          const it = getState().project.scenes.find((x) => x.id === scene.id)?.plan.find((p) => p.id === id);
-          const steps = it ? [{ x: it.x, y: it.y }, ...(it.moves ?? [])] : [];
-          const a = steps[newIdx];
-          const b2 = steps[newIdx + 1];
-          if (a && b2 && Math.hypot(b2.x - a.x, b2.y - a.y) < 6) {
-            mutate((items) => {
-              const t = items.find((p) => p.id === id);
-              if (t?.moves) {
-                t.moves.splice(newIdx, 1);
-                if (!t.moves.length) delete t.moves;
-              }
-            }, true);
-            setSelStep(stepIdx);
-          }
-          endGesture();
-          window.setTimeout(() => (suppressMenu.current = false), 600);
-        } else if (mode === "drag") endGesture();
+        movingRef.current = false;
+        if (mode === "menu") window.setTimeout(() => (suppressMenu.current = false), 600);
+        else if (mode === "drag") endGesture();
       };
       el.addEventListener("pointermove", move);
       el.addEventListener("pointerup", up);
@@ -514,6 +460,30 @@ export function PlanView() {
 
 
 
+  /** 무빙 추가: 마지막 자리 옆에 새 자리를 만들고 고른다. 끌어서 옮기면 동선이 된다 */
+  const addStep = (id: string) => {
+    const it = scene.plan.find((p) => p.id === id);
+    if (!it) return;
+    const steps = [{ x: it.x, y: it.y, rot: it.rot }, ...(it.moves ?? [])];
+    const last = steps[steps.length - 1];
+    const prev = steps[steps.length - 2];
+    // 앞 무빙과 같은 쪽으로, 처음이면 오른쪽으로 한 칸
+    let dx = 40;
+    let dy = 0;
+    if (prev) {
+      const L = Math.hypot(last.x - prev.x, last.y - prev.y) || 1;
+      dx = ((last.x - prev.x) / L) * 40;
+      dy = ((last.y - prev.y) / L) * 40;
+    }
+    const next = { x: clampX(snap(last.x + dx, true)), y: clampY(snap(last.y + dy, true)), rot: last.rot };
+    mutate((items) => {
+      const t = items.find((p) => p.id === id);
+      if (t) t.moves = [...(t.moves ?? []), next];
+    });
+    select(id);
+    setSelStep(steps.length - 1);
+  };
+
   const removeStep = (id: string, i: number) => {
     mutate((items) => {
       const it = items.find((p) => p.id === id);
@@ -573,7 +543,7 @@ export function PlanView() {
   return (
     <div className="plan-view">
       <div className="plan-bar">
-        <span className="plan-hint">{moving ? "끌면 무빙(점선 동선)이 생기고, 그대로 떼면 메뉴가 열립니다." : hint}</span>
+        <span className="plan-hint">{hint}</span>
       </div>
       <div className="plan-stage">
         <div className="tool-palette">
@@ -720,6 +690,7 @@ export function PlanView() {
           onClose={() => setPop(null)}
           onSet={(patch) => setPropOf(pop.id, patch)}
           onRemoveStep={(i) => removeStep(pop.id, i)}
+          onAddStep={() => addStep(pop.id)}
           onDuplicate={() => duplicate(pop.id)}
           onEdit={() => setEditing(pop.id)}
           onDelete={() => remove(pop.id)}
@@ -804,6 +775,7 @@ function ItemPopover({
   onClose,
   onSet,
   onRemoveStep,
+  onAddStep,
   onDuplicate,
   onEdit,
   onDelete,
@@ -816,6 +788,7 @@ function ItemPopover({
   onClose: () => void;
   onSet: (p: Partial<PlanItem>) => void;
   onRemoveStep: (i: number) => void;
+  onAddStep: () => void;
   onDuplicate: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -902,6 +875,11 @@ function ItemPopover({
         {["rect", "person", "text", "light", "camera"].includes(item.kind) && step === null && (
           <button className="tp-item" onClick={act(onEdit)}>
             {item.label ? "이름 고치기" : "이름 붙이기"}
+          </button>
+        )}
+        {MOVABLE.includes(item.kind) && (
+          <button className="tp-item" onClick={act(onAddStep)}>
+            무빙 추가 (다음 자리)
           </button>
         )}
         <button className="tp-item" onClick={act(onDuplicate)}>
