@@ -11,6 +11,7 @@ import { isTouchDevice } from "./platform";
 import { isTauri } from "@tauri-apps/api/core";
 import { defaultSaveFolder, type SaveFolder } from "./io";
 import { showHelp } from "./HelpCard";
+import { showAbout } from "./AboutDialog";
 
 /** 기본 저장 폴더 (맥 · 윈도우). 아이패드는 저장 창에서 iCloud · 이 iPad를 고른다 */
 function SaveFolderRow() {
@@ -162,6 +163,18 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
                       }}
                     >
                       다시 보기
+                    </button>
+                  </Row>
+                  <Row icon="hint" tone="gray" label="Conti 정보" sub="버전과 프로그램 정보">
+                    <button
+                      type="button"
+                      className="settings-btn"
+                      onClick={() => {
+                        onClose();
+                        showAbout();
+                      }}
+                    >
+                      보기
                     </button>
                   </Row>
                 </Group>

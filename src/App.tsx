@@ -31,6 +31,7 @@ import { TOOL_INFO, setToolbar, useToolbar, visibleTools, type ToolId } from "./
 import { ToolbarEditor, ZoomPopover } from "./ToolbarPopovers";
 import { ProjectFilesDialog } from "./ProjectFilesDialog";
 import { HelpCard } from "./HelpCard";
+import { AboutDialog, showAbout } from "./AboutDialog";
 import { checkForUpdate, scheduleStartupUpdateCheck } from "./updater";
 import { tidyScene } from "./board/tidy";
 
@@ -89,6 +90,9 @@ export function runCommand(id: string) {
       return cmdSave(true);
     case "export_pdf":
       return exportPdf();
+    case "about":
+      showAbout();
+      break;
     case "check_update":
       void checkForUpdate(false);
       break;
@@ -451,6 +455,7 @@ export function App() {
       )}
       <ProjectFilesDialog />
       <HelpCard />
+      <AboutDialog />
       <FallbackMenu />
       {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
     </div>

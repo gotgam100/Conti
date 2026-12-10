@@ -3193,3 +3193,91 @@ body {
 .sub-count + .tree-dirty {
   margin-left: 6px;
 }
+
+/* ---------- Conti 정보 (DropKick 정보 창과 같은 모양) ---------- */
+.about-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 90px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.about-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 320px;
+  padding: 26px 24px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--chrome);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-size: 13px;
+  text-align: center;
+}
+.about-app-icon {
+  margin-bottom: 10px;
+  border-radius: 16px;
+}
+.about-app-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.about-app-version {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.about-spacer {
+  height: 16px;
+}
+.about-github-btn {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--caret);
+  border-radius: 6px;
+  background: var(--selection);
+  color: var(--caret);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.about-github-btn:hover {
+  background: var(--caret);
+  color: #fff;
+}
+.about-copyright {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.about-close-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 18px;
+}
+.about-close-row button {
+  height: 28px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--chrome);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+@media (pointer: coarse) {
+  .about-github-btn,
+  .about-close-row button {
+    height: 38px;
+    font-size: 14px;
+  }
+}
