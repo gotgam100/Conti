@@ -36,6 +36,10 @@ export type AppState = {
   selectedPlanId: string | null;
   canUndo: boolean;
   canRedo: boolean;
+  /** 마지막으로 저장한 때 (ms) */
+  savedAt: number | null;
+  /** 저장 상태: 자동 저장 중 · 자동 저장이 실패함 */
+  saving: "idle" | "saving" | "error";
 };
 
 function initialProject(): Project {
@@ -44,6 +48,8 @@ function initialProject(): Project {
 
 let state: AppState = {
   project: initialProject(),
+  savedAt: null,
+  saving: "idle",
   dirty: false,
   path: null,
   view: "board",
@@ -163,6 +169,8 @@ export function loadProject(project: Project, path: string | null): void {
     project,
     path,
     dirty: false,
+    savedAt: null,
+    saving: "idle",
     activeSceneId: project.scenes[0]?.id ?? null,
     selectedCutId: null,
     adjustCutId: null,
@@ -180,9 +188,22 @@ export function newProject(): void {
   loadProject(initialProject(), null);
 }
 
-export function markSaved(path: string): void {
-  state = { ...state, path, dirty: false };
+/** 저장 끝. 저장하는 사이에 또 고쳤으면(snapshot과 다르면) 수정됨은 그대로 둔다 */
+export function markSaved(path: string, snapshot?: Project): void {
+  const same = !snapshot || snapshot === state.project;
+  state = { ...state, path, dirty: same ? false : state.dirty, savedAt: Date.now(), saving: "idle" };
   emit();
+}
+
+export function setSaving(saving: AppState["saving"]): void {
+  if (state.saving === saving) return;
+  state = { ...state, saving };
+  emit();
+}
+
+/** 프레임을 끄는 중처럼 한 동작이 아직 끝나지 않았는지 */
+export function inGesture(): boolean {
+  return gestureBase !== null;
 }
 
 export function useApp<T>(select: (s: AppState) => T): T {

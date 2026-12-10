@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { ALL_RATIOS, ratioLabel } from "./model";
 import { CONTENT_W, GUTTER, MAX_SIDE_W } from "./layout";
-import { patchSettings, resetSettings, useSettings, type CutNumberStyle, type PlanExport, type ThemeMode } from "./settings";
+import { patchSettings, resetSettings, useSettings, type AutosaveInterval, type CutNumberStyle, type PlanExport, type ThemeMode } from "./settings";
 import { Group, Popup, Row, SettingsIcon, Switch, type IconName, type IconTone } from "./settingsUi";
 import { isTouchDevice } from "./platform";
 import { isTauri } from "@tauri-apps/api/core";
@@ -241,11 +241,37 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
             {tab === "export" && (
               <div className="settings-section">
-                {!(isTauri() && isTouchDevice) && (
-                  <Group title="저장">
-                    <SaveFolderRow />
-                  </Group>
-                )}
+                <Group title="저장">
+                  {!(isTauri() && isTouchDevice) && <SaveFolderRow />}
+                  <Row icon="backup" tone="green" label="자동 저장" info="한 번 저장한 콘티를 고치면, 손을 멈추고 이 시간이 지난 뒤 저절로 저장해요. 아이패드에서 앱을 내려도 바로 저장해요.">
+                    <Popup<AutosaveInterval>
+                      label="자동 저장"
+                      value={s.autosaveDelayMs}
+                      onChange={(v) => patchSettings({ autosaveDelayMs: v })}
+                      options={[
+                        { value: 3000, label: "3초 (기본)" },
+                        { value: 10000, label: "10초" },
+                        { value: 30000, label: "30초" },
+                        { value: 0, label: "끄기 (직접 저장)" },
+                      ]}
+                    />
+                  </Row>
+                  <Row
+                    icon="backup"
+                    tone="green"
+                    label="백업 보관 개수"
+                    info="저장할 때마다 바로 전 파일을 콘티 파일 옆 .conti-backups 폴더에 남겨요. 자동 저장 중에는 10분에 한 번씩요. 이 개수보다 많아지면 오래된 것부터 지워요."
+                  >
+                    <Popup<number>
+                      label="백업 보관 개수"
+                      value={s.backupKeepCount}
+                      onChange={(v) => patchSettings({ backupKeepCount: v })}
+                      options={[...new Set([10, 15, 30, 50, 100, s.backupKeepCount])]
+                        .sort((a, b) => a - b)
+                        .map((n) => ({ value: n, label: n === 30 ? "30개 (기본)" : `${n}개` }))}
+                    />
+                  </Row>
+                </Group>
                 <Group title="PDF">
                   <Row icon="plan" tone="green" label="플로어 플랜" info="플로어 플랜을 그린 씬만 출력해요.">
                     <Popup<PlanExport>

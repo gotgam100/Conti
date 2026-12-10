@@ -22,7 +22,7 @@ import {
   undo,
   useApp,
 } from "./store";
-import { cmdNew, cmdOpen, cmdSave, confirmDiscard, projectTitle, saveExport, showError, takePendingOpens } from "./io";
+import { autoSave, cmdNew, cmdOpen, cmdSave, confirmDiscard, isAbsPath, projectTitle, saveExport, showError, takePendingOpens } from "./io";
 import { insertImageCuts } from "./board/Board";
 import { setCutImage } from "./board/Board";
 import { hasNativeMenu, installTouchContextMenu, isTouchDevice, preventPageZoom } from "./platform";
@@ -242,6 +242,23 @@ export function App() {
     return () => cleanups.forEach((c) => c());
   }, []);
 
+  // 자동 저장: 저장한 적 있는 콘티를 고치면, 손을 멈추고 잠시 뒤 저장한다 (DropKick과 같음)
+  const project = useApp((s) => s.project);
+  const autosaveMs = useSettings().autosaveDelayMs;
+  useEffect(() => {
+    if (!isTauri() || !dirty || !isAbsPath(path) || autosaveMs <= 0) return;
+    const t = window.setTimeout(() => void autoSave(), autosaveMs);
+    return () => window.clearTimeout(t);
+  }, [dirty, path, project, autosaveMs]);
+  // 아이패드에서 앱을 내리거나 창을 가리면 바로 저장
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden" && getSettings().autosaveDelayMs > 0) void autoSave();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, []);
+
   // 키보드
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -321,7 +338,7 @@ export function App() {
         <span className="titlebar-path" data-tauri-drag-region>
           {projectTitle(path)}
         </span>
-        {dirty && <span className="doc-dirty">수정됨</span>}
+        <SaveBadge />
         <span className="app-name" data-tauri-drag-region>
           Conti
         </span>
@@ -431,4 +448,19 @@ export function App() {
       {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
     </div>
   );
+}
+
+/** 제목 옆 저장 상태: 수정됨 · 자동 저장 대기 · 저장 중… · 저장됨 14:03 · 저장하지 못함 */
+function SaveBadge() {
+  const dirty = useApp((s) => s.dirty);
+  const path = useApp((s) => s.path);
+  const saving = useApp((s) => s.saving);
+  const savedAt = useApp((s) => s.savedAt);
+  const auto = useSettings().autosaveDelayMs > 0 && isTauri() && isAbsPath(path);
+  if (saving === "error") return <span className="doc-dirty error">저장하지 못함</span>;
+  if (saving === "saving") return <span className="doc-dirty quiet">저장 중…</span>;
+  if (dirty) return <span className="doc-dirty">{auto ? "자동 저장 대기" : "수정됨"}</span>;
+  if (savedAt)
+    return <span className="doc-dirty quiet">저장됨 {new Date(savedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>;
+  return null;
 }

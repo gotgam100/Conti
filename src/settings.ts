@@ -4,6 +4,8 @@ import { ALL_RATIOS } from "./model";
 export type ThemeMode = "system" | "light" | "dark";
 export type CutNumberStyle = "C#" | "#" | "none";
 export type PlanExport = "none" | "after-scene" | "end";
+/** 자동 저장 간격 (ms, 0 = 끄기) */
+export type AutosaveInterval = 3000 | 10000 | 30000 | 0;
 
 export type AppSettings = {
   theme: ThemeMode;
@@ -24,6 +26,10 @@ export type AppSettings = {
   sidebar: boolean;
   /** 맥 · 윈도우의 기본 저장 폴더. 빈 글이면 맥은 iCloud Drive › Conti, 윈도우는 문서 › Conti */
   saveFolder: string;
+  /** 저장한 적 있는 콘티를 고치면, 손을 멈추고 이만큼 뒤 자동 저장 (0 = 끄기) */
+  autosaveDelayMs: AutosaveInterval;
+  /** 남겨 둘 백업 개수 (1–100) */
+  backupKeepCount: number;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -39,6 +45,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   zoom: 1.3,
   sidebar: true,
   saveFolder: "",
+  autosaveDelayMs: 3000,
+  backupKeepCount: 30,
 };
 
 const KEY = "conti.settings.v1";
@@ -60,6 +68,8 @@ function normalize(s: AppSettings): AppSettings {
     ...s,
     snapRatios: (s.snapRatios ?? []).filter(known),
     defaultRatio: known(s.defaultRatio) ? s.defaultRatio : DEFAULT_SETTINGS.defaultRatio,
+    autosaveDelayMs: ([3000, 10000, 30000, 0] as number[]).includes(s.autosaveDelayMs) ? s.autosaveDelayMs : DEFAULT_SETTINGS.autosaveDelayMs,
+    backupKeepCount: Math.max(1, Math.min(100, Math.round(Number(s.backupKeepCount) || 30))),
   };
 }
 

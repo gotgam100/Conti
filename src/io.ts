@@ -8,7 +8,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { normalizeProject } from "./model";
 import { legacyScene } from "./layout";
 import { getSettings } from "./settings";
-import { getState, images, loadProject, markSaved, newProject } from "./store";
+import { getState, images, inGesture, loadProject, markSaved, newProject, setSaving } from "./store";
 import { registerImage } from "./imageAssets";
 import { isTouchDevice } from "./platform";
 import { pickProjectFile, projectFolders } from "./ProjectFilesDialog";
@@ -162,6 +162,50 @@ export async function cmdOpen(path?: string) {
   }
 }
 
+/** 자동 저장 중에는 이 간격마다 한 번만 백업 (직접 저장은 매번) */
+const AUTO_BACKUP_INTERVAL = 10 * 60 * 1000;
+let lastBackup = { path: "", at: 0 };
+let writing = false;
+
+/** 백업 이름: 2026-12-10 14-03-22 (이름순 = 시간순) */
+function backupStamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+}
+
+/** 파일에 쓰기. 덮어쓰기 전에 원래 파일을 백업 폴더(.conti-backups)에 남긴다 */
+async function writeProject(target: string, auto: boolean) {
+  const snapshot = getState().project;
+  const bytes = packProject();
+  const now = Date.now();
+  const backup = !auto || lastBackup.path !== target || now - lastBackup.at > AUTO_BACKUP_INTERVAL;
+  if (backup) {
+    try {
+      await invoke("backup_file", { path: target, stamp: backupStamp(new Date(now)), keep: getSettings().backupKeepCount });
+      lastBackup = { path: target, at: now };
+    } catch {
+      /* 백업이 안 돼도 저장은 한다 */
+    }
+  }
+  await writeBytes(target, bytes);
+  markSaved(target, snapshot);
+}
+
+/** 자동 저장: 저장한 적 있는 콘티만, 오류 창 없이 */
+export async function autoSave(): Promise<void> {
+  const { path, dirty } = getState();
+  if (!isTauri() || !dirty || !isAbsPath(path) || writing || inGesture()) return;
+  writing = true;
+  setSaving("saving");
+  try {
+    await writeProject(path, true);
+  } catch {
+    setSaving("error");
+  } finally {
+    writing = false;
+  }
+}
+
 export async function cmdSave(saveAs = false): Promise<boolean> {
   try {
     const bytes = packProject();
@@ -187,8 +231,13 @@ export async function cmdSave(saveAs = false): Promise<boolean> {
       if (!picked) return false;
       target = picked.endsWith(".conti") ? picked : `${picked}.conti`;
     }
-    await writeBytes(target, bytes);
-    markSaved(target);
+    while (writing) await new Promise((r) => setTimeout(r, 50));
+    writing = true;
+    try {
+      await writeProject(target, false);
+    } finally {
+      writing = false;
+    }
     return true;
   } catch (e) {
     await showError(`저장하지 못했습니다.\n${e}`);

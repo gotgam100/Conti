@@ -27,6 +27,46 @@ fn read_file(path: String) -> Result<tauri::ipc::Response, String> {
     Ok(tauri::ipc::Response::new(data))
 }
 
+/// 덮어쓰기 전에 원래 파일을 같은 폴더의 `.conti-backups/<이름>/<시각>.conti`로 복사하고,
+/// 그 안에서 가장 최근 keep개만 남긴다. 백업 폴더 밖은 건드리지 않는다.
+#[tauri::command]
+fn backup_file(path: String, stamp: String, keep: usize) -> Result<(), String> {
+    let source = Path::new(&path);
+    if !source.is_file() {
+        return Ok(()); // 처음 저장: 남길 원래 파일이 없다
+    }
+    let stem = source
+        .file_stem()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "conti".into());
+    let safe_stamp: String = stamp
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == ' ')
+        .collect();
+    let dir = source
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join(".conti-backups")
+        .join(&stem);
+    fs::create_dir_all(&dir).map_err(|e| format!("백업 폴더를 만들 수 없습니다: {e}"))?;
+    fs::copy(source, dir.join(format!("{safe_stamp}.conti")))
+        .map_err(|e| format!("백업할 수 없습니다: {e}"))?;
+    let mut backups: Vec<PathBuf> = fs::read_dir(&dir)
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file() && p.extension().map(|x| x == "conti").unwrap_or(false))
+        .collect();
+    backups.sort();
+    let remove = backups.len().saturating_sub(keep.max(1));
+    for old in backups.iter().take(remove) {
+        if old.parent() == Some(dir.as_path()) {
+            let _ = fs::remove_file(old);
+        }
+    }
+    Ok(())
+}
+
 /// 파일을 저장한다. 내용은 요청 본문(raw), 경로는 "path" 헤더로 받는다.
 /// 임시 파일에 먼저 쓰고 바꿔치기해서, 저장 중 문제가 생겨도 원래 파일이 깨지지 않게 한다.
 #[tauri::command]
@@ -183,6 +223,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_file,
             write_file,
+            backup_file,
             take_pending_opens,
             quit_app,
             cloud::cloud_folder,
@@ -208,4 +249,29 @@ pub fn run() {
         }
         let _ = (handle, event);
     });
+}
+
+#[cfg(test)]
+mod backup_tests {
+    use super::*;
+
+    #[test]
+    fn keeps_only_recent_backups() {
+        let root = std::env::temp_dir().join(format!("conti-backup-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let file = root.join("영화.conti");
+        // 처음 저장: 원래 파일이 없으면 백업도 없다
+        backup_file(file.to_string_lossy().into(), "2026-12-10 10-00-00".into(), 3).unwrap();
+        assert!(!root.join(".conti-backups").exists());
+        fs::write(&file, b"v").unwrap();
+        for i in 0..5 {
+            backup_file(file.to_string_lossy().into(), format!("2026-12-10 10-00-0{i}"), 3).unwrap();
+        }
+        let dir = root.join(".conti-backups").join("영화");
+        let mut names: Vec<String> = fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into()).collect();
+        names.sort();
+        assert_eq!(names, vec!["2026-12-10 10-00-02.conti", "2026-12-10 10-00-03.conti", "2026-12-10 10-00-04.conti"]);
+        let _ = fs::remove_dir_all(&root);
+    }
 }

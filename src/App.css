@@ -3169,3 +3169,14 @@ body {
     r: 5.5px;
   }
 }
+
+/* 저장 상태: 저장됨 · 저장 중은 연하게, 실패는 빨갛게 */
+.doc-dirty.quiet {
+  background: transparent;
+  color: var(--muted, #8a8780);
+  font-weight: 500;
+}
+.doc-dirty.error {
+  background: rgba(220, 60, 50, 0.15);
+  color: #d9443a;
+}
