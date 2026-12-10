@@ -2019,26 +2019,6 @@ body {
 }
 
 /* ---------- 아이패드 콘티 저장·열기 창 (ProjectFilesDialog) ---------- */
-.project-files {
-  display: flex;
-  flex-direction: column;
-  width: min(520px, 92vw);
-  max-height: 84vh;
-  padding: 20px 22px 16px;
-  border: 1px solid var(--sk-line);
-  border-radius: 12px;
-  background: var(--sk-window);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-}
-.project-files h2 {
-  margin: 0 0 14px 4px;
-  font-size: 17px;
-}
-.project-files-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
 .project-files-hint {
   margin: 0 4px 12px;
   color: var(--sk-muted);
@@ -2049,7 +2029,8 @@ body {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--sk-line);
 }
 .project-files-actions .settings-btn {
   height: 32px;
@@ -2076,13 +2057,6 @@ body {
 .project-pick-chevron {
   color: var(--sk-muted);
   font-size: 18px;
-}
-@media (pointer: coarse) {
-  .project-files {
-    zoom: 1.3;
-    width: min(520px, calc(92vw / 1.3));
-    max-height: calc(84vh / 1.3);
-  }
 }
 @media (pointer: coarse) {
   .h-move {

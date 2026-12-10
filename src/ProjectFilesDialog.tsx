@@ -6,7 +6,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import { Choice, Group, Row } from "./settingsUi";
+import { Group, Row, SettingsIcon, type IconName, type IconTone } from "./settingsUi";
 
 export type FileEntry = { name: string; path: string; modified: number; remote: boolean };
 type Request = { mode: "open" } | { mode: "save"; name: string; title: string };
@@ -111,36 +111,47 @@ export function ProjectFilesDialog() {
     finish(join(folder, `${uniqueName(existing, name)}.conti`));
   };
 
-  const listGroup = (title: string, entries: FileEntry[]) => (
-    <Group title={title}>
-      {entries.length === 0 ? (
-        <Row label="저장된 콘티가 없어요" />
-      ) : (
-        entries.map((e) => (
-          <button key={e.path} type="button" className="settings-row project-pick-row" onClick={() => finish(e.path)}>
-            <span className="settings-row-main">
-              <span className="settings-row-text">
-                <span className="settings-row-label">{e.name}</span>
-                <span className="settings-row-sub">
-                  {when(e.modified)}
-                  {e.remote ? " · iCloud에서 받아 와요" : ""}
-                </span>
+  const fileRows = (entries: FileEntry[]) =>
+    entries.length === 0 ? (
+      <Row label="저장된 콘티가 없어요" />
+    ) : (
+      entries.map((e) => (
+        <button
+          key={e.path}
+          type="button"
+          className="settings-row project-pick-row"
+          // 열기: 누르면 연다 / 저장: 그 이름을 가져온다 (같은 이름이면 뒤에 숫자가 붙는다)
+          onClick={() => (request.mode === "open" ? finish(e.path) : setName(e.name))}
+        >
+          <span className="settings-row-main">
+            <span className="settings-row-text">
+              <span className="settings-row-label">{e.name}</span>
+              <span className="settings-row-sub">
+                {when(e.modified)}
+                {e.remote ? " · iCloud에서 받아 와요" : ""}
               </span>
+            </span>
+            {request.mode === "open" && (
               <span className="project-pick-chevron" aria-hidden="true">
                 ›
               </span>
-            </span>
-          </button>
-        ))
-      )}
-    </Group>
-  );
+            )}
+          </span>
+        </button>
+      ))
+    );
 
   const title = request.mode === "open" ? "콘티 열기" : request.title;
+  const places: { id: Place; label: string; icon: IconName; tone: IconTone }[] = [
+    ...(folders.cloud ? [{ id: "cloud" as Place, label: "iCloud Drive", icon: "backup" as IconName, tone: "blue" as IconTone }] : []),
+    { id: "device", label: "이 iPad", icon: "page", tone: "gray" },
+  ];
+  const placeTitle = place === "cloud" ? "iCloud Drive › Conti" : DEVICE_LABEL;
+  const entries = lists ? (place === "cloud" ? lists.cloud : lists.device) : [];
   return (
     <div className="dialog-backdrop" onMouseDown={() => finish(null)}>
       <form
-        className="project-files settings-mac-lite"
+        className="settings-mac project-files"
         role="dialog"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
@@ -149,54 +160,54 @@ export function ProjectFilesDialog() {
           save();
         }}
       >
-        <h2>{title}</h2>
-        <div className="project-files-body">
-          {!lists ? (
-            <p className="project-files-hint">불러오는 중…</p>
-          ) : (
-            <>
-              {!folders.cloud && (
-                <p className="project-files-hint">
-                  {request.mode === "open" ? "iCloud Drive를 쓸 수 없어서 이 iPad의 콘티만 보여요." : "iCloud Drive를 쓸 수 없어서 이 iPad에만 저장해요."} 맥과 함께 쓰려면 설정 앱 › Apple 계정 › iCloud에서 iCloud Drive를 켜 주세요.
-                </p>
-              )}
-              <div className="dialog-groups">
-                {request.mode === "open" ? (
-                  <>
-                    {folders.cloud && listGroup("iCloud Drive › Conti", lists.cloud)}
-                    {listGroup(`이 iPad (${DEVICE_LABEL})`, lists.device)}
-                  </>
-                ) : (
-                  <>
-                    <Group>
-                      <Row label="이름">
+        <nav className="settings-nav">
+          <h1 className="settings-nav-title">{title}</h1>
+          {places.map((p) => (
+            <button key={p.id} type="button" className={`settings-nav-item${place === p.id ? " active" : ""}`} onClick={() => setPlace(p.id)}>
+              <SettingsIcon name={p.icon} tone={p.tone} />
+              {p.label}
+            </button>
+          ))}
+        </nav>
+        <div className="settings-main">
+          <header className="settings-main-head">
+            <h2>{placeTitle}</h2>
+            <button type="button" className="settings-close" aria-label="닫기" onClick={() => finish(null)}>
+              ×
+            </button>
+          </header>
+          <div className="settings-body">
+            <div className="settings-section">
+              {!lists ? (
+                <p className="project-files-hint">불러오는 중…</p>
+              ) : (
+                <>
+                  {!folders.cloud && (
+                    <p className="project-files-hint">
+                      iCloud Drive를 쓸 수 없어서 이 iPad만 보여요. 맥과 함께 쓰려면 설정 앱 › Apple 계정 › iCloud에서 iCloud Drive를 켜 주세요.
+                    </p>
+                  )}
+                  {request.mode === "save" && (
+                    <Group title="이름">
+                      <Row label="콘티 이름">
                         <input className="settings-input dialog-row-input" aria-label="콘티 이름" value={name} onChange={(e) => setName(e.target.value)} />
                       </Row>
                     </Group>
-                    <Group title="저장할 곳">
-                      {folders.cloud && (
-                        <Choice checked={place === "cloud"} onSelect={() => setPlace("cloud")}>
-                          iCloud Drive › Conti
-                        </Choice>
-                      )}
-                      <Choice checked={place === "device"} onSelect={() => setPlace("device")}>
-                        이 iPad에만 ({DEVICE_LABEL})
-                      </Choice>
-                    </Group>
-                  </>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-        <div className="project-files-actions">
-          <button type="button" className="settings-btn" onClick={() => finish(null)}>
-            취소
-          </button>
+                  )}
+                  <Group title={request.mode === "save" ? "이 폴더의 콘티" : "콘티"}>{fileRows(entries)}</Group>
+                </>
+              )}
+            </div>
+          </div>
           {request.mode === "save" && (
-            <button type="submit" className="settings-btn primary" disabled={!lists}>
-              저장
-            </button>
+            <div className="project-files-actions">
+              <button type="button" className="settings-btn" onClick={() => finish(null)}>
+                취소
+              </button>
+              <button type="submit" className="settings-btn primary" disabled={!lists}>
+                {place === "cloud" ? "iCloud에 저장" : "이 iPad에 저장"}
+              </button>
+            </div>
           )}
         </div>
       </form>
