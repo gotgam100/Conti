@@ -130,7 +130,13 @@ export type PlanItem = {
 };
 
 /** 무빙의 한 자리 */
-export type PlanStep = { x: number; y: number; rot?: number };
+export type PlanStep = {
+  x: number;
+  y: number;
+  rot?: number;
+  /** 이 자리로 오는 점선의 휨: 선 가운데가 옆으로 비켜난 거리 (+ 왼쪽, 0 · 비움 = 곧은 선) */
+  bend?: number;
+};
 
 /** 플로어 플랜 요소 색 고르기 */
 export const PLAN_COLORS = ["#d4472b", "#e8762c", "#c9a227", "#2f8f6b", "#2f6fde", "#7a5bd6", "#c2185b", "#8a6d1e", "#1d1d1f", "#8a8a8a"];

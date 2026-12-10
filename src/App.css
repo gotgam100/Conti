@@ -3154,3 +3154,18 @@ body {
 .note-box:not(.editing) .note-text {
   pointer-events: none;
 }
+
+/* 무빙 점선 가운데: 끌어서 휘기 */
+.handle-dot.bend {
+  fill: #fff;
+  stroke-dasharray: 2 1.5;
+  cursor: move;
+}
+.handle-dot.bend:hover {
+  fill: var(--sel);
+}
+@media (pointer: coarse) {
+  .handle-dot.bend {
+    r: 5.5px;
+  }
+}

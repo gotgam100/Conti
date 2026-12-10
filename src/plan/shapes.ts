@@ -130,7 +130,33 @@ export function stepItem(it: PlanItem, i: number): PlanItem {
   return { ...it, moves: undefined, x: m.x, y: m.y, rot: m.rot ?? prev.rot, label: it.label };
 }
 
-/** 무빙 점선 (자리마다 화살표) */
+/** 무빙 한 구간의 2차 곡선 조절점: 곡선 가운데가 (a→b 가운데 + 왼쪽 법선 × bend)를 지난다 */
+function bendCtrl(a: { x: number; y: number }, b: { x: number; y: number }, bend: number): [number, number] {
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const nx = -(b.y - a.y) / len;
+  const ny = (b.x - a.x) / len;
+  return [(a.x + b.x) / 2 + nx * bend * 2, (a.y + b.y) / 2 + ny * bend * 2];
+}
+function quad(a: { x: number; y: number }, c: [number, number], b: { x: number; y: number }, t: number): [number, number] {
+  const u = 1 - t;
+  return [u * u * a.x + 2 * u * t * c[0] + t * t * b.x, u * u * a.y + 2 * u * t * c[1] + t * t * b.y];
+}
+
+/** i번째 무빙 구간(원래 자리 쪽 → moves[i]) 가운데 점: 휨 손잡이 자리 */
+export function bendHandle(it: PlanItem, i: number): { x: number; y: number; nx: number; ny: number; mx: number; my: number } {
+  const steps = stepsOf(it);
+  const a = steps[i];
+  const b = steps[i + 1];
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const nx = -(b.y - a.y) / len;
+  const ny = (b.x - a.x) / len;
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const bend = it.moves?.[i]?.bend ?? 0;
+  return { x: mx + nx * bend, y: my + ny * bend, nx, ny, mx, my };
+}
+
+/** 무빙 점선 (자리마다 화살표). 휜 구간은 부드러운 곡선 */
 export function movePathPrims(it: PlanItem): Prim[] {
   const steps = stepsOf(it);
   if (steps.length < 2) return [];
@@ -140,14 +166,25 @@ export function movePathPrims(it: PlanItem): Prim[] {
   for (let i = 1; i < steps.length; i++) {
     const a = steps[i - 1];
     const b = steps[i];
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    if (len < gap * 2 + 4) continue;
-    const ux = (b.x - a.x) / len;
-    const uy = (b.y - a.y) / len;
-    const s: [number, number] = [a.x + ux * gap, a.y + uy * gap];
-    const e: [number, number] = [b.x - ux * gap, b.y - uy * gap];
-    const ang = (Math.atan2(uy, ux) * 180) / Math.PI;
-    out.push({ t: "path", d: `M${f(s[0])} ${f(s[1])} L${f(e[0])} ${f(e[1])}`, stroke: color, width: 1.3, dash: [4, 3] });
+    const bend = (steps[i] as { bend?: number }).bend ?? 0;
+    const c = bendCtrl(a, b, bend);
+    // 곡선을 잘게 나눠 길이를 재고, 양 끝에서 gap만큼 비운다
+    const N = 48;
+    const pts: [number, number][] = [];
+    const acc: number[] = [0];
+    for (let k = 0; k <= N; k++) {
+      pts.push(quad(a, c, b, k / N));
+      if (k) acc.push(acc[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    }
+    const total = acc[N];
+    if (total < gap * 2 + 4) continue;
+    const line = pts.filter((_, k) => acc[k] >= gap && acc[k] <= total - gap);
+    if (line.length < 2) continue;
+    const e = line[line.length - 1];
+    const p = line[line.length - 2];
+    const ang = (Math.atan2(e[1] - p[1], e[0] - p[0]) * 180) / Math.PI;
+    const d = Math.abs(bend) < 0.5 ? `M${f(line[0][0])} ${f(line[0][1])} L${f(e[0])} ${f(e[1])}` : "M" + line.map(([x, y]) => `${f(x)} ${f(y)}`).join(" L");
+    out.push({ t: "path", d, stroke: color, width: 1.3, dash: [4, 3] });
     out.push({ t: "path", d: poly([e, rotate(e[0] - 7, e[1] - 3.5, e[0], e[1], ang), rotate(e[0] - 7, e[1] + 3.5, e[0], e[1], ang)]), fill: color });
   }
   return out;

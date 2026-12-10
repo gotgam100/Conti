@@ -25,6 +25,7 @@ import {
   rectCorners,
   rotate,
   type Prim,
+  bendHandle,
 } from "./shapes";
 
 type Tool = "select" | PlanKind;
@@ -334,6 +335,40 @@ export function PlanView() {
   };
 
   // ---------- 손잡이 (크기·방향·끝점) ----------
+  /** 무빙 점선 휘기: 가운데 손잡이를 옆으로 끈다. 거의 곧으면 곧은 선으로 붙는다 */
+  const startBend = (e: RPointerEvent, i: number) => {
+    if (!selected) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const el = e.currentTarget as Element;
+    el.setPointerCapture(e.pointerId);
+    const id = selected.id;
+    const h = bendHandle(selected, i);
+    beginGesture();
+    const move = (ev: PointerEvent) => {
+      const [qx, qy] = toPage(ev.clientX, ev.clientY);
+      let v = (qx - h.mx) * h.nx + (qy - h.my) * h.ny;
+      if (!ev.altKey && Math.abs(v) < 5) v = 0;
+      mutate((items) => {
+        const it = items.find((p) => p.id === id);
+        if (!it?.moves?.[i]) return;
+        const m = { ...it.moves[i] };
+        if (v) m.bend = Math.round(v * 10) / 10;
+        else delete m.bend;
+        it.moves[i] = m;
+      }, true);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move as EventListener);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      endGesture();
+    };
+    el.addEventListener("pointermove", move as EventListener);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+
   const startHandle = (e: RPointerEvent, mode: "rot" | "a" | "b" | number) => {
     if (!selected) return;
     const stepAt = step;
@@ -657,6 +692,32 @@ export function PlanView() {
                 <PrimView key={`l${i}`} p={p} />
               ))}
               {selected && <Handles item={step !== null ? stepItem(selected, step) : selected} onlyRot={step !== null} onHandle={startHandle} />}
+              {selected && tool === "select" &&
+                selected.moves?.map((_, i) => {
+                  const h = bendHandle(selected, i);
+                  return (
+                    <circle
+                      key={`bend${i}`}
+                      className="handle-dot bend"
+                      cx={h.x}
+                      cy={h.y}
+                      r={3.6}
+                      onPointerDown={(e) => startBend(e, i)}
+                      onDoubleClick={() =>
+                        mutate((items) => {
+                          const it = items.find((p) => p.id === selected.id);
+                          if (it?.moves?.[i]) {
+                            const m = { ...it.moves[i] };
+                            delete m.bend;
+                            it.moves[i] = m;
+                          }
+                        })
+                      }
+                    >
+                      <title>끌어서 점선 휘기 (두 번 누르면 곧게)</title>
+                    </circle>
+                  );
+                })}
             </svg>
             {editItem && (
               <input
@@ -888,6 +949,11 @@ function ItemPopover({
         {step !== null && (
           <button className="tp-item" onClick={act(() => onRemoveStep(step))}>
             이 무빙 자리 지우기
+          </button>
+        )}
+        {item.moves?.some((m) => m.bend) && (
+          <button className="tp-item" onClick={act(() => onSet({ moves: item.moves!.map(({ bend: _b, ...m }) => m) }))}>
+            무빙 선 곧게 펴기
           </button>
         )}
         {(item.moves?.length ?? 0) > 0 && (
