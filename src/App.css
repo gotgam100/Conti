@@ -3180,3 +3180,16 @@ body {
   background: rgba(220, 60, 50, 0.15);
   color: #d9443a;
 }
+
+/* 저장하지 않은 변경이 있는 씬 · 콘티 · 플로어 플랜 (DropKick 목록과 같은 점) */
+.tree-dirty {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--caret);
+}
+.sub-count + .tree-dirty {
+  margin-left: 6px;
+}

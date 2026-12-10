@@ -130,30 +130,39 @@ export function stepItem(it: PlanItem, i: number): PlanItem {
   return { ...it, moves: undefined, x: m.x, y: m.y, rot: m.rot ?? prev.rot, label: it.label };
 }
 
-/** 무빙 한 구간의 2차 곡선 조절점: 곡선 가운데가 (a→b 가운데 + 왼쪽 법선 × bend)를 지난다 */
-function bendCtrl(a: { x: number; y: number }, b: { x: number; y: number }, bend: number): [number, number] {
+type BendStep = { x: number; y: number; bend?: number; bendAt?: number };
+const clampAt = (t: number | undefined) => Math.max(0.15, Math.min(0.85, t ?? 0.5));
+
+/** 2차 곡선 조절점: 곡선이 t=bendAt에서 손잡이 자리(a→b의 bendAt 지점 + 왼쪽 법선 × bend)를 지난다 */
+function bendCtrl(a: { x: number; y: number }, b: BendStep): [number, number] {
+  const t = clampAt(b.bendAt);
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const nx = -(b.y - a.y) / len;
   const ny = (b.x - a.x) / len;
-  return [(a.x + b.x) / 2 + nx * bend * 2, (a.y + b.y) / 2 + ny * bend * 2];
+  const bend = b.bend ?? 0;
+  const px = a.x + (b.x - a.x) * t + nx * bend;
+  const py = a.y + (b.y - a.y) * t + ny * bend;
+  const u = 1 - t;
+  return [(px - u * u * a.x - t * t * b.x) / (2 * u * t), (py - u * u * a.y - t * t * b.y) / (2 * u * t)];
 }
 function quad(a: { x: number; y: number }, c: [number, number], b: { x: number; y: number }, t: number): [number, number] {
   const u = 1 - t;
   return [u * u * a.x + 2 * u * t * c[0] + t * t * b.x, u * u * a.y + 2 * u * t * c[1] + t * t * b.y];
 }
 
-/** i번째 무빙 구간(원래 자리 쪽 → moves[i]) 가운데 점: 휨 손잡이 자리 */
-export function bendHandle(it: PlanItem, i: number): { x: number; y: number; nx: number; ny: number; mx: number; my: number } {
+/** i번째 무빙 구간(앞 자리 → moves[i])의 휨 손잡이 자리와, 끌 때 쓰는 기준 (a, 방향 ux·uy, 법선 nx·ny, 길이) */
+export function bendHandle(it: PlanItem, i: number) {
   const steps = stepsOf(it);
   const a = steps[i];
-  const b = steps[i + 1];
+  const b = steps[i + 1] as BendStep;
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  const nx = -(b.y - a.y) / len;
-  const ny = (b.x - a.x) / len;
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-  const bend = it.moves?.[i]?.bend ?? 0;
-  return { x: mx + nx * bend, y: my + ny * bend, nx, ny, mx, my };
+  const ux = (b.x - a.x) / len;
+  const uy = (b.y - a.y) / len;
+  const nx = -uy;
+  const ny = ux;
+  const t = clampAt(b.bendAt);
+  const bend = b.bend ?? 0;
+  return { x: a.x + ux * len * t + nx * bend, y: a.y + uy * len * t + ny * bend, ax: a.x, ay: a.y, ux, uy, nx, ny, len };
 }
 
 /** 무빙 점선 (자리마다 화살표). 휜 구간은 부드러운 곡선 */
@@ -166,8 +175,8 @@ export function movePathPrims(it: PlanItem): Prim[] {
   for (let i = 1; i < steps.length; i++) {
     const a = steps[i - 1];
     const b = steps[i];
-    const bend = (steps[i] as { bend?: number }).bend ?? 0;
-    const c = bendCtrl(a, b, bend);
+    const bend = (b as BendStep).bend ?? 0;
+    const c = bendCtrl(a, b as BendStep);
     // 곡선을 잘게 나눠 길이를 재고, 양 끝에서 gap만큼 비운다
     const N = 48;
     const pts: [number, number][] = [];

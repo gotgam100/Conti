@@ -347,14 +347,20 @@ export function PlanView() {
     beginGesture();
     const move = (ev: PointerEvent) => {
       const [qx, qy] = toPage(ev.clientX, ev.clientY);
-      let v = (qx - h.mx) * h.nx + (qy - h.my) * h.ny;
+      // 옆으로 = 휘는 정도, 앞뒤로 = 가장 많이 휘는 곳
+      let v = (qx - h.ax) * h.nx + (qy - h.ay) * h.ny;
+      let at = ((qx - h.ax) * h.ux + (qy - h.ay) * h.uy) / h.len;
+      at = Math.max(0.15, Math.min(0.85, at));
       if (!ev.altKey && Math.abs(v) < 5) v = 0;
+      if (!ev.altKey && Math.abs(at - 0.5) < 0.04) at = 0.5;
       mutate((items) => {
         const it = items.find((p) => p.id === id);
         if (!it?.moves?.[i]) return;
         const m = { ...it.moves[i] };
         if (v) m.bend = Math.round(v * 10) / 10;
         else delete m.bend;
+        if (at !== 0.5) m.bendAt = Math.round(at * 1000) / 1000;
+        else delete m.bendAt;
         it.moves[i] = m;
       }, true);
     };
@@ -709,12 +715,13 @@ export function PlanView() {
                           if (it?.moves?.[i]) {
                             const m = { ...it.moves[i] };
                             delete m.bend;
+                            delete m.bendAt;
                             it.moves[i] = m;
                           }
                         })
                       }
                     >
-                      <title>끌어서 점선 휘기 (두 번 누르면 곧게)</title>
+                      <title>옆으로 끌면 휘고, 앞뒤로 끌면 굽는 곳이 바뀌어요 (두 번 누르면 곧게)</title>
                     </circle>
                   );
                 })}
@@ -952,7 +959,7 @@ function ItemPopover({
           </button>
         )}
         {item.moves?.some((m) => m.bend) && (
-          <button className="tp-item" onClick={act(() => onSet({ moves: item.moves!.map(({ bend: _b, ...m }) => m) }))}>
+          <button className="tp-item" onClick={act(() => onSet({ moves: item.moves!.map(({ bend: _b, bendAt: _t, ...m }) => m) }))}>
             무빙 선 곧게 펴기
           </button>
         )}

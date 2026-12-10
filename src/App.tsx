@@ -450,17 +450,11 @@ export function App() {
   );
 }
 
-/** 제목 옆 저장 상태: 수정됨 · 자동 저장 대기 · 저장 중… · 저장됨 14:03 · 저장하지 못함 */
+/** 제목 옆: 고친 뒤 저장 전이면 "수정됨" (DropKick과 같음). 저장되면 사라진다 */
 function SaveBadge() {
   const dirty = useApp((s) => s.dirty);
-  const path = useApp((s) => s.path);
   const saving = useApp((s) => s.saving);
-  const savedAt = useApp((s) => s.savedAt);
-  const auto = useSettings().autosaveDelayMs > 0 && isTauri() && isAbsPath(path);
-  if (saving === "error") return <span className="doc-dirty error">저장하지 못함</span>;
-  if (saving === "saving") return <span className="doc-dirty quiet">저장 중…</span>;
-  if (dirty) return <span className="doc-dirty">{auto ? "자동 저장 대기" : "수정됨"}</span>;
-  if (savedAt)
-    return <span className="doc-dirty quiet">저장됨 {new Date(savedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>;
+  if (saving === "error") return <span className="doc-dirty error" title="자동 저장하지 못했어요. ⌘S로 다시 저장해 보세요.">저장하지 못함</span>;
+  if (dirty) return <span className="doc-dirty" title="저장하지 않은 변경 사항">수정됨</span>;
   return null;
 }

@@ -36,6 +36,8 @@ export type AppState = {
   selectedPlanId: string | null;
   canUndo: boolean;
   canRedo: boolean;
+  /** 마지막으로 저장한(또는 연) 내용. 씬 목록의 수정 점을 여기와 비교한다 */
+  savedProject: Project;
   /** 마지막으로 저장한 때 (ms) */
   savedAt: number | null;
   /** 저장 상태: 자동 저장 중 · 자동 저장이 실패함 */
@@ -46,8 +48,10 @@ function initialProject(): Project {
   return { version: 1, scenes: [newScene()] };
 }
 
+const firstProject = initialProject();
 let state: AppState = {
-  project: initialProject(),
+  project: firstProject,
+  savedProject: firstProject,
   savedAt: null,
   saving: "idle",
   dirty: false,
@@ -169,6 +173,7 @@ export function loadProject(project: Project, path: string | null): void {
     project,
     path,
     dirty: false,
+    savedProject: project,
     savedAt: null,
     saving: "idle",
     activeSceneId: project.scenes[0]?.id ?? null,
@@ -191,7 +196,7 @@ export function newProject(): void {
 /** 저장 끝. 저장하는 사이에 또 고쳤으면(snapshot과 다르면) 수정됨은 그대로 둔다 */
 export function markSaved(path: string, snapshot?: Project): void {
   const same = !snapshot || snapshot === state.project;
-  state = { ...state, path, dirty: same ? false : state.dirty, savedAt: Date.now(), saving: "idle" };
+  state = { ...state, path, dirty: same ? false : state.dirty, savedProject: snapshot ?? state.project, savedAt: Date.now(), saving: "idle" };
   emit();
 }
 

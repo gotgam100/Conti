@@ -10,6 +10,7 @@ export function Sidebar() {
   const scenes = useApp((s) => s.project.scenes);
   const activeId = useApp((s) => s.activeSceneId);
   const view = useApp((s) => s.view);
+  const saved = useApp((s) => s.savedProject);
   const [reorder, setReorder] = useState<{ id: string; to: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -69,6 +70,10 @@ export function Sidebar() {
         {scenes.map((s, i) => {
           const active = s.id === activeId;
           const num = s.numberOverride.trim() || String(i + 1);
+          // 저장한 뒤 바뀐 씬: immer가 바뀐 부분만 새로 만들어서, 같은 객체면 그대로다
+          const was = saved.scenes.find((x) => x.id === s.id);
+          const planDirty = !was || was.plan !== s.plan;
+          const boardDirty = !was || (Object.keys(s) as (keyof typeof s)[]).some((k) => k !== "plan" && s[k] !== was[k]);
           return (
             <div key={s.id} className="scene-item">
               {reorder && reorder.to === i && reorder.id !== s.id && <div className="side-drop-line" />}
@@ -89,15 +94,18 @@ export function Sidebar() {
                     {[s.time, s.place, `${confirmedCuts(s).length}컷`].filter(Boolean).join(" · ")}
                   </span>
                 </span>
+                {(boardDirty || planDirty) && <span className="tree-dirty" title="저장하지 않은 변경 사항" />}
               </div>
               {active && (
                 <div className="scene-sub">
                   <button className={view === "board" ? "on" : ""} onClick={() => go(s.id, "board")}>
                     <Icon name="board" size={14} /> 콘티
+                    {boardDirty && <span className="tree-dirty" title="저장하지 않은 변경 사항" />}
                   </button>
                   <button className={view === "plan" ? "on" : ""} onClick={() => go(s.id, "plan")}>
                     <Icon name="plan" size={14} /> 플로어 플랜
                     {s.plan.length > 0 && <span className="sub-count">{s.plan.length}</span>}
+                    {planDirty && <span className="tree-dirty" title="저장하지 않은 변경 사항" />}
                   </button>
                 </div>
               )}
