@@ -1,0 +1,13 @@
+[package]
+name = "tauri-plugin-pencil"
+version = "0.1.0"
+description = "아이패드 애플 펜슬 두 번 두드리기를 화면(JS)에 알려 준다"
+edition = "2021"
+license = "MIT"
+links = "tauri-plugin-pencil"
+
+[dependencies]
+tauri = { version = "2" }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Conti",
+  "version": "0.1.0",
+  "identifier": "com.baekmac.conti",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1430",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Conti",
+        "width": 1440,
+        "height": 940,
+        "minWidth": 1000,
+        "minHeight": 560,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Productivity",
+    "fileAssociations": [
+      {
+        "ext": [
+          "conti"
+        ],
+        "name": "Conti 콘티",
+        "description": "Conti 콘티 프로젝트",
+        "role": "Editor",
+        "rank": "Owner"
+      }
+    ],
+    "shortDescription": "영화 콘티 작성 앱",
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
+    "iOS": {
+      "developmentTeam": "SB2Z6HL579",
+      "minimumSystemVersion": "15.0"
+    }
+  }
+}

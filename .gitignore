@@ -1,0 +1,30 @@
+# Logs
+*.log
+npm-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
+
+# Tauri / Rust
+src-tauri/target
+src-tauri/gen/schemas
+src-tauri/gen/android
+
+# iOS: 빌드 결과와 내려받는 라이브러리는 올리지 않는다 (프로젝트 설정 · 권한 · 아이콘은 올린다)
+src-tauri/gen/apple/build/
+src-tauri/gen/apple/Externals/
+src-tauri/gen/apple/**/xcuserdata/
+src-tauri/gen/apple/Pods/
+
+# 콘티 파일과 내보낸 PDF (내 작업물)
+*.conti
+*.pdf

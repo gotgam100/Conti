@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+:root{--desk:#e9e7e2;--paper:#fff;--chrome:#f6f5f2;--border:#dcd9d2;--ink:#1d1d1f;--muted:#8a8780;--accent:#d4472b;--accent-bg:rgba(212,71,43,.1);--sel:#2f6fde;--sel-bg:rgba(47,111,222,.1);
+--ui:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#cfcdc7;font-family:var(--ui);color:var(--ink);-webkit-font-smoothing:antialiased}
+.win{width:1600px;height:1000px;margin:0;background:var(--chrome);display:flex;flex-direction:column;overflow:hidden}
+.title{height:38px;display:flex;align-items:center;padding:0 14px;gap:8px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
+.tl{width:12px;height:12px;border-radius:50%}
+.brand{margin-left:auto;color:var(--accent);font-weight:700;letter-spacing:.2px}
+.tool{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--border);font-size:13px}
+.btn{padding:5px 10px;border-radius:6px;border:1px solid transparent;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.box{border-color:var(--border);background:#fff}
+.btn.on{background:var(--accent-bg);color:var(--accent);border-color:rgba(212,71,43,.35)}
+.btn.dim{color:var(--muted)}
+.sep{width:1px;height:20px;background:var(--border);margin:0 6px}
+.seg{display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:#fff}
+.seg span{padding:5px 12px;font-size:13px}
+.seg span.on{background:var(--ink);color:#fff}
+.main{flex:1;display:flex;min-height:0}
+.side{width:230px;border-right:1px solid var(--border);padding:12px 10px;font-size:13px;overflow:hidden}
+.cap{font-size:11px;color:var(--muted);margin:4px 8px 8px;letter-spacing:.3px}
+.sc{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:7px;margin-bottom:2px}
+.sc.on{background:rgba(0,0,0,.07)}
+.sn{font-weight:700;width:34px;font-size:12px}
+.sm{font-size:11px;color:var(--muted)}
+.sub{padding:5px 8px 5px 50px;border-radius:6px;color:#555;font-size:12.5px;display:flex;gap:6px;align-items:center}
+.sub.on{color:var(--accent);background:var(--accent-bg)}
+.desk{flex:1;background:var(--desk);overflow:hidden;position:relative;display:flex;justify-content:center}
+.page{width:680px;height:962px;background:var(--paper);margin-top:26px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);padding:34px 40px;position:relative;font-size:12.5px;flex:none}
+.hd{display:grid;grid-template-columns:86px 36px 36px 1fr 74px;border:1.5px solid #111;height:66px}
+.hd>div{border-right:1px solid #111;display:flex;align-items:center;justify-content:center;text-align:center}
+.hd>div:last-child{border-right:0}
+.blk{background:#111;color:#fff}
+.gray{background:#bdbdbd;writing-mode:vertical-rl;letter-spacing:2px;font-size:13px}
+.edit{outline:2px solid var(--sel);outline-offset:-2px;background:var(--sel-bg)}
+.caret{display:inline-block;width:1.5px;height:14px;background:var(--sel);vertical-align:-2px;margin-left:1px}
+.row{display:flex;margin-top:30px;position:relative}
+.fr{position:relative;border:1.5px solid #111;flex:none;background:#eee}
+.fr img{width:100%;height:100%;object-fit:cover;display:block}
+.cn{position:absolute;top:-21px;left:-2px;font-weight:800;font-size:15px;font-family:"Helvetica Neue",var(--ui)}
+.ss{position:absolute;top:-21px;right:0;font-size:13px;font-weight:600;color:#333;font-style:italic}
+.tx{flex:1;padding-left:16px;line-height:1.75;font-size:12.5px;color:#222}
+.selfr{outline:2px solid var(--sel);outline-offset:3px}
+.h{position:absolute;width:10px;height:10px;background:#fff;border:2px solid var(--sel);border-radius:2px}
+.badge{position:absolute;left:8px;bottom:8px;background:var(--sel);color:#fff;font-size:11.5px;padding:3px 8px;border-radius:5px;font-weight:600}
+.ghost{position:absolute;left:-2px;right:-2px;border-top:1px dashed var(--sel);font-size:10.5px;color:var(--sel)}
+.ghost span{position:absolute;right:-48px;top:-8px;background:#fff;padding:0 3px}
+.splitter{position:absolute;top:0;bottom:0;width:2px;background:var(--sel)}
+.splitter::before{content:"";position:absolute;top:50%;left:-4px;width:10px;height:28px;margin-top:-14px;background:#fff;border:2px solid var(--sel);border-radius:5px}
+.tip{position:absolute;background:#1d1d1f;color:#fff;font-size:11px;padding:3px 7px;border-radius:5px;white-space:nowrap}
+.foot{position:absolute;bottom:18px;left:40px;right:40px;display:flex;justify-content:space-between;font-size:11px;color:#999}
+.insp{width:290px;border-left:1px solid var(--border);padding:14px 16px;font-size:13px;overflow:hidden}
+.ih{font-weight:700;font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.lab{font-size:11px;color:var(--muted);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.snap{background:var(--sel);color:#fff;border-color:var(--sel)}
+.field{border:1px solid var(--border);border-radius:6px;background:#fff;padding:6px 9px;font-size:12.5px;display:flex;justify-content:space-between}
+.mini{border:1px solid var(--border);border-radius:8px;background:#fff;height:150px;margin-top:6px;position:relative;overflow:hidden}
+.status{height:28px;border-top:1px solid var(--border);display:flex;align-items:center;gap:18px;padding:0 14px;font-size:11.5px;color:var(--muted)}
+.status b{color:var(--ink);font-weight:600}
+.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.thumbs{position:absolute;left:0;right:0;bottom:0;height:112px;background:var(--chrome);border-top:1px solid var(--border);display:flex;gap:10px;padding:12px 16px;align-items:flex-start}
+.th{width:150px;flex:none;font-size:11px;color:#555}
+.th img{width:150px;height:64px;object-fit:cover;border:1px solid #bbb;display:block;margin-bottom:4px}
+.th.on img{outline:2px solid var(--accent);outline-offset:1px}
+.tb{display:flex;flex-direction:column;gap:4px;position:absolute;left:16px;top:16px;background:#fff;border:1px solid var(--border);border-radius:9px;padding:6px}
+.tb div{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#444}
+.tb div.on{background:var(--accent-bg);color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="title">
+    <span class="tl" style="background:#ff5f57"></span><span class="tl" style="background:#febc2e"></span><span class="tl" style="background:#28c840"></span>
+    <span style="margin-left:10px">어머니의 집 — 콘티</span>
+    <span class="brand">Conti</span>
+  </div>
+  <div class="tool">
+    <span class="btn">사이드바</span>
+    <div class="seg" id="seg"><span class="on" data-v="board">콘티</span><span data-v="plan">플로어 플랜</span></div>
+    <span class="sep"></span>
+    <span class="btn box">페이지당 <b>5컷</b> ▾</span>
+    <span class="btn box">기본 비율 <b>2.35 : 1</b> ▾</span>
+    <span class="btn box">+ 컷 추가</span>
+    <span class="btn" style="margin-left:auto">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      DropKick 시나리오 <span style="color:var(--muted)">(다음 단계)</span></span>
+    <span class="btn on">PDF 내보내기</span>
+  </div>
+
+  <div class="main">
+    <div class="side">
+      <div class="cap">씬 · 7</div>
+      <div class="sc"><span class="sn">S#4</span><div>병원 복도<div class="sm">밤 · 실내 · 6컷</div></div></div>
+      <div class="sc"><span class="sn">S#5</span><div>버스 안<div class="sm">낮 · 실내 · 4컷</div></div></div>
+      <div class="sc on"><span class="sn">S#6</span><div>엄마 집 / 곳곳<div class="sm">낮 · 실내 · 8컷</div></div></div>
+      <div class="sub" id="s-board">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18"/></svg>콘티 · 2페이지</div>
+      <div class="sub" id="s-plan">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>플로어 플랜</div>
+      <div class="sc"><span class="sn">S#7</span><div>납골당<div class="sm">낮 · 실내 · 5컷</div></div></div>
+      <div class="sc"><span class="sn">S#8</span><div>골목길<div class="sm">밤 · 실외 · 3컷</div></div></div>
+      <div class="sc"><span class="sn">S#9</span><div>효찬의 방<div class="sm">밤 · 실내 · 7컷</div></div></div>
+      <div class="sc"><span class="sn">S#10</span><div>옥상<div class="sm">새벽 · 실외 · 2컷</div></div></div>
+      <div class="cap" style="margin-top:22px">드래그해서 씬 순서 변경</div>
+    </div>
+
+    <div class="desk" id="desk"></div>
+
+    <div class="insp" id="insp"></div>
+  </div>
+
+  <div class="status" id="status"></div>
+</div>
+
+<template id="board">
+  <div class="page">
+    <div class="hd">
+      <div class="blk" style="font-size:34px;font-weight:300">6</div>
+      <div class="gray">낮</div>
+      <div class="gray">실내</div>
+      <div style="flex-direction:column;align-items:stretch;padding:0">
+        <div style="flex:1;border-bottom:1px solid #111;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">엄마 집 / 곳곳</div>
+        <div class="edit" style="flex:1;display:flex;align-items:center;padding:0 10px;font-size:11px;white-space:nowrap">집 안 곳곳 엄마의 물건을 정리하는 효은. 동생의 문자를 확인한다.<span class="caret"></span></div>
+      </div>
+      <div class="blk" style="flex-direction:column;line-height:1.05"><span style="font-size:18px">cut</span><span style="font-size:24px">8</span></div>
+    </div>
+
+    <div class="row"><div class="fr" style="width:350px;height:149px"><img src="assets/c1.jpg"><span class="cn">C#1</span><span class="ss">INS</span></div>
+      <div class="tx">엄마의 물건들을 박스에 넣는 효은.</div></div>
+
+    <div class="row"><div class="fr" style="width:350px;height:149px"><img src="assets/c2.jpg"><span class="cn">C#2</span><span class="ss">INS</span></div>
+      <div class="tx">엄마의 물건들을 박스에 넣는 효은.</div></div>
+
+    <div class="row"><div class="fr selfr" style="width:350px;height:189px"><img src="assets/c3.jpg" style="object-position:50% 30%"><span class="cn">C#3</span><span class="ss">BS / Low</span>
+        <span class="h" style="left:-9px;top:-9px"></span><span class="h" style="right:-9px;top:-9px"></span><span class="h" style="left:-9px;bottom:-9px"></span><span class="h" style="right:-9px;bottom:-9px"></span>
+        <span class="h" style="left:50%;margin-left:-5px;bottom:-9px;width:22px;margin-left:-11px;border-radius:5px"></span>
+        <span class="h" style="right:-9px;top:50%;margin-top:-11px;height:22px;border-radius:5px"></span>
+        <div class="ghost" style="top:149px"><span>2.35</span></div>
+        <div class="ghost" style="top:175px"><span>2.00</span></div>
+        <span class="badge">1.85 : 1 스냅</span>
+      </div>
+      <div class="splitter" style="left:359px"></div>
+      <span class="tip" style="left:368px;top:-26px">프레임 350px · 글 칸 250px</span>
+      <div class="tx" style="padding-left:20px">거실, 부엌, 화장실을 돌아다니며 집안 곳곳에 남아있는 엄마의 물건들을 상자에 정리하는 효은.</div></div>
+
+    <div class="row"><div class="fr" style="width:350px;height:149px"><img src="assets/c4.jpg"><span class="cn">C#4</span><span class="ss">FS · f/o ←</span></div>
+      <div class="tx">거실, 부엌, 화장실을 돌아다니며 집안 곳곳에 남아있는 엄마의 물건들을 상자에 정리하는 효은.</div></div>
+
+    <div class="row"><div class="fr" style="width:350px;height:149px"><img src="assets/c5.jpg"><span class="cn">C#5</span><span class="ss">MS · f/i</span></div>
+      <div class="tx">효은의 핸드폰 진동이 울린다. 동생 효찬에게서 온 문자를 확인하는 효은.</div></div>
+
+    <div class="foot"><span>어머니의 집 · 콘티 v3</span><span>1 / 2</span></div>
+  </div>
+</template>
+
+<template id="board-insp">
+  <div class="ih"><span style="background:var(--sel);color:#fff;border-radius:5px;padding:2px 7px;font-size:12px">C#3</span>컷 속성</div>
+  <div class="lab">샷 사이즈</div>
+  <div class="chips"><span class="chip">ECU</span><span class="chip">CU</span><span class="chip on">BS</span><span class="chip">MS</span><span class="chip">KS</span><span class="chip">FS</span><span class="chip">LS</span><span class="chip">ELS</span><span class="chip">INS</span><span class="chip">OS</span></div>
+  <div class="lab">앵글</div>
+  <div class="chips"><span class="chip">Eye</span><span class="chip on">Low</span><span class="chip">High</span><span class="chip">Top</span><span class="chip">Dutch</span><span class="chip">POV</span></div>
+  <div class="lab">무빙</div>
+  <div class="chips"><span class="chip on">Fix</span><span class="chip">PAN</span><span class="chip">TILT</span><span class="chip">Dolly</span><span class="chip">Track</span><span class="chip">Zoom</span><span class="chip">Handheld</span><span class="chip">f/i</span><span class="chip">f/o</span></div>
+  <div class="lab">화면비 · 외곽선을 끌면 이 값에 붙음</div>
+  <div class="chips"><span class="chip">1.33</span><span class="chip">1.66</span><span class="chip">1.78</span><span class="chip snap">1.85</span><span class="chip">2.00</span><span class="chip">2.35</span><span class="chip">2.39</span><span class="chip">자유</span></div>
+  <div class="lab">이미지</div>
+  <div class="chips"><span class="chip on">채우기</span><span class="chip">맞추기</span><span class="chip">위치 조정</span><span class="chip">교체</span></div>
+  <div class="lab">예상 길이</div>
+  <div class="field"><span>4.0 초</span><span style="color:var(--muted)">씬 합계 32초</span></div>
+  <div class="lab">플로어 플랜 카메라</div>
+  <div class="mini">
+    <svg viewBox="0 0 260 150" width="100%" height="100%">
+      <rect x="12" y="12" width="236" height="126" fill="none" stroke="#222" stroke-width="3"/>
+      <line x1="160" y1="12" x2="160" y2="70" stroke="#222" stroke-width="3"/><line x1="160" y1="92" x2="160" y2="138" stroke="#222" stroke-width="3"/>
+      <path d="M118 96 L80 50 L150 52 Z" fill="rgba(47,111,222,.18)" stroke="#2f6fde"/>
+      <rect x="106" y="88" width="24" height="16" rx="3" fill="#2f6fde"/><text x="118" y="100" fill="#fff" font-size="9" text-anchor="middle" font-weight="700">C#3</text>
+      <circle cx="108" cy="46" r="7" fill="#d4472b"/>
+    </svg>
+  </div>
+</template>
+
+<template id="plan">
+  <div class="page" style="padding:30px 34px">
+    <div style="display:flex;align-items:baseline;gap:12px;border-bottom:1.5px solid #111;padding-bottom:10px">
+      <span style="font-size:26px;font-weight:300">S#6</span><span style="font-weight:700;font-size:16px">엄마 집 / 곳곳</span><span style="color:#777">낮 · 실내 · 플로어 플랜</span>
+      <span style="margin-left:auto;font-size:11px;color:#999">1칸 = 50cm</span>
+    </div>
+    <svg viewBox="0 0 612 640" width="612" height="640" style="margin-top:14px;display:block">
+      <defs>
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eee" stroke-width="1"/></pattern>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#d4472b"/></marker>
+      </defs>
+      <rect width="612" height="640" fill="url(#grid)"/>
+      <g stroke="#1d1d1f" stroke-width="7" fill="none" stroke-linecap="square">
+        <path d="M20 20H592V620H20Z"/>
+        <path d="M380 20V230M380 300V620"/>
+        <path d="M380 400H592"/>
+        <path d="M20 380H120M190 380H380"/>
+      </g>
+      <g fill="none" stroke="#888" stroke-width="1.2"><path d="M120 380 A70 70 0 0 1 190 310" /><path d="M380 230 A70 70 0 0 1 450 300" stroke-dasharray="0"/></g>
+      <g font-size="13" fill="#999" font-weight="600"><text x="40" y="48">거실</text><text x="400" y="48">부엌</text><text x="400" y="428">화장실</text><text x="40" y="408">안방</text></g>
+      <g fill="#f1efe8" stroke="#b4b2a9" stroke-width="1.2">
+        <rect x="40" y="250" width="200" height="70" rx="6"/><rect x="250" y="40" width="110" height="50" rx="4"/>
+        <rect x="140" y="140" width="110" height="60" rx="30"/>
+        <rect x="400" y="70" width="172" height="44" rx="4"/><rect x="460" y="200" width="100" height="80" rx="4"/>
+        <rect x="490" y="440" width="80" height="60" rx="30"/><rect x="40" y="480" width="150" height="120" rx="4"/>
+      </g>
+      <g font-size="11" fill="#888" text-anchor="middle"><text x="140" y="290">소파</text><text x="305" y="70">서랍장 (C#1)</text><text x="195" y="174">상자</text><text x="486" y="96">싱크대</text><text x="510" y="244">식탁</text><text x="530" y="474">세면대</text><text x="115" y="544">침대</text></g>
+
+      <path d="M200 215 C 280 260, 320 250, 420 160 S 500 360, 520 520" fill="none" stroke="#d4472b" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+      <g font-size="11" font-weight="700" fill="#fff" text-anchor="middle">
+        <circle cx="200" cy="215" r="13" fill="#d4472b"/><text x="200" y="219">효A</text>
+        <circle cx="420" cy="160" r="13" fill="#d4472b"/><text x="420" y="164">효B</text>
+        <circle cx="520" cy="520" r="13" fill="#d4472b"/><text x="520" y="524">효C</text>
+      </g>
+
+      <g>
+        <path d="M305 150 L265 80 L345 80Z" fill="rgba(47,111,222,.12)" stroke="#2f6fde" stroke-width="1"/>
+        <path d="M110 120 L175 230 L240 160Z" fill="rgba(47,111,222,.22)" stroke="#2f6fde" stroke-width="1.5"/>
+        <path d="M60 470 L190 210 L260 290Z" fill="rgba(47,111,222,.12)" stroke="#2f6fde" stroke-width="1"/>
+        <path d="M560 340 L400 170 L460 140Z" fill="rgba(47,111,222,.12)" stroke="#2f6fde" stroke-width="1"/>
+        <path d="M430 580 L500 520 L540 560Z" fill="rgba(47,111,222,.12)" stroke="#2f6fde" stroke-width="1"/>
+      </g>
+      <g font-size="11" font-weight="700" fill="#fff" text-anchor="middle">
+        <rect x="290" y="148" width="32" height="22" rx="4" fill="#2f6fde"/><text x="306" y="163">C#1</text>
+        <rect x="94" y="108" width="34" height="24" rx="4" fill="#2f6fde" stroke="#fff" stroke-width="2"/><text x="111" y="124">C#3</text>
+        <rect x="44" y="462" width="32" height="22" rx="4" fill="#2f6fde"/><text x="60" y="477">C#4</text>
+        <rect x="546" y="330" width="32" height="22" rx="4" fill="#2f6fde"/><text x="562" y="345">C#2</text>
+        <rect x="414" y="572" width="32" height="22" rx="4" fill="#2f6fde"/><text x="430" y="587">C#5</text>
+      </g>
+      <g stroke="#ba7517" stroke-width="1.5" fill="#fac775"><circle cx="350" cy="590" r="10"/><circle cx="580" cy="40" r="10"/></g>
+      <g font-size="10" fill="#854f0b"><text x="330" y="574">4K HMI</text><text x="530" y="46">창 · 자연광</text></g>
+      <g stroke="#2f6fde" stroke-width="1.5" fill="#fff"><circle cx="111" cy="120" r="26" fill="none" stroke-dasharray="3 3"/></g>
+    </svg>
+    <div style="display:flex;gap:18px;font-size:11px;color:#666;margin-top:8px">
+      <span><b style="color:#2f6fde">■</b> 카메라 (컷 번호 연결)</span><span><b style="color:#d4472b">●</b> 인물 · 동선</span><span><b style="color:#ba7517">●</b> 조명</span><span>▭ 가구 · 소품</span>
+    </div>
+    <div class="foot"><span>어머니의 집 · 플로어 플랜</span><span>S#6</span></div>
+  </div>
+  <div class="tb">
+    <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg></div>
+    <div><svg class="ico" viewBox="0 0 24 24"><path d="M3 21V3h18"/></svg></div>
+    <div><svg class="ico" viewBox="0 0 24 24"><path d="M4 20V4h9a7 7 0 0 1 7 7"/><path d="M4 20h16"/></svg></div>
+    <div><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="2"/><path d="M6 8V6h12v2"/></svg></div>
+    <div><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></div>
+    <div class="on"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="7" width="14" height="10" rx="2"/><path d="M16 11l6-4v10l-6-4"/></svg></div>
+    <div><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg></div>
+    <div><svg class="ico" viewBox="0 0 24 24"><path d="M4 20c4-8 12-8 16-16"/><path d="M15 4h5v5"/></svg></div>
+  </div>
+  <div class="thumbs">
+    <div class="th"><img src="assets/c1.jpg">C#1 · INS</div>
+    <div class="th"><img src="assets/c2.jpg">C#2 · INS</div>
+    <div class="th on"><img src="assets/c3.jpg" style="object-position:50% 30%">C#3 · BS / Low</div>
+    <div class="th"><img src="assets/c4.jpg">C#4 · FS · f/o</div>
+    <div class="th"><img src="assets/c5.jpg">C#5 · MS · f/i</div>
+    <div class="th"><div style="width:150px;height:64px;border:1px dashed #bbb;display:flex;align-items:center;justify-content:center;color:#aaa;margin-bottom:4px">C#6</div>카메라 미배치</div>
+  </div>
+</template>
+
+<template id="plan-insp">
+  <div class="ih"><span style="background:var(--sel);color:#fff;border-radius:5px;padding:2px 7px;font-size:12px">C#3</span>카메라</div>
+  <div style="display:flex;gap:10px"><img src="assets/c3.jpg" style="width:120px;height:65px;object-fit:cover;border:1px solid #bbb"><div style="font-size:12px;color:#555;line-height:1.6">BS / Low<br>Fix · 4.0초</div></div>
+  <div class="lab">렌즈 · 화각</div>
+  <div class="chips"><span class="chip">18</span><span class="chip">24</span><span class="chip on">35</span><span class="chip">50</span><span class="chip">85</span><span class="chip">mm</span></div>
+  <div class="lab">높이</div>
+  <div class="field"><span>0.6 m</span><span style="color:var(--muted)">Low</span></div>
+  <div class="lab">대상</div>
+  <div class="field"><span>효은 (A 위치)</span><span>▾</span></div>
+  <div class="lab">플로어 플랜 요소</div>
+  <div style="font-size:12.5px;line-height:2;color:#444">
+    벽 · 문 · 창<br>가구 7개<br>인물 1명 · 동선 1개<br>카메라 5대 <span style="color:var(--muted)">(C#6~8 미배치)</span><br>조명 2개
+  </div>
+  <div class="lab">출력</div>
+  <div class="chips"><span class="chip on">콘티 뒤에 붙이기</span><span class="chip">따로 출력</span></div>
+</template>
+
+<script>
+const v = location.hash === '#plan' ? 'plan' : 'board';
+document.getElementById('desk').appendChild(document.getElementById(v).content.cloneNode(true));
+document.getElementById('insp').appendChild(document.getElementById(v + '-insp').content.cloneNode(true));
+document.querySelectorAll('#seg span').forEach(s => s.classList.toggle('on', s.dataset.v === v));
+document.getElementById('s-' + v).classList.add('on');
+document.getElementById('status').innerHTML = v === 'board'
+  ? '<span><b>S#6</b> 엄마 집 / 곳곳</span><span>8컷 · 2페이지</span><span>예상 32초</span><span>A4 세로 · 210 × 297 mm</span><span style="margin-left:auto">저장됨 오후 3:12</span>'
+  : '<span><b>S#6</b> 플로어 플랜</span><span>카메라 5 / 8컷</span><span>선택: C#3 (끌어서 이동, 모서리로 화각 회전)</span><span style="margin-left:auto">저장됨 오후 3:12</span>';
+if (v === 'plan') document.querySelector('.desk').style.paddingBottom = '112px';
+</script>
+</body>
+</html>
