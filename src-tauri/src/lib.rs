@@ -135,6 +135,7 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         &[
             &PredefinedMenuItem::about(app, Some("Conti 정보"), None)?,
+            &item("check_update", "업데이트 확인…", None)?,
             &PredefinedMenuItem::separator(app)?,
             &item("settings", "설정…", Some("CmdOrCtrl+,"))?,
             &PredefinedMenuItem::separator(app)?,
@@ -215,6 +216,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_pencil::init())
         .manage(PendingOpens::default());
+    #[cfg(desktop)]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init());
     #[cfg(desktop)]
     let builder = builder.menu(|app| build_menu(app)).on_menu_event(|app, event| {
         let _ = app.emit("menu", event.id().0.as_str());

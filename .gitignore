@@ -28,3 +28,4 @@ src-tauri/gen/apple/Pods/
 # 콘티 파일과 내보낸 PDF (내 작업물)
 *.conti
 *.pdf
+dist-release/

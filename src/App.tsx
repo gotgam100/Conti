@@ -31,6 +31,7 @@ import { TOOL_INFO, setToolbar, useToolbar, visibleTools, type ToolId } from "./
 import { ToolbarEditor, ZoomPopover } from "./ToolbarPopovers";
 import { ProjectFilesDialog } from "./ProjectFilesDialog";
 import { HelpCard } from "./HelpCard";
+import { checkForUpdate, scheduleStartupUpdateCheck } from "./updater";
 import { tidyScene } from "./board/tidy";
 
 function runTool(id: ToolId) {
@@ -88,6 +89,9 @@ export function runCommand(id: string) {
       return cmdSave(true);
     case "export_pdf":
       return exportPdf();
+    case "check_update":
+      void checkForUpdate(false);
+      break;
     case "settings":
       return openSettings();
     case "tidy":
@@ -241,6 +245,9 @@ export function App() {
     })();
     return () => cleanups.forEach((c) => c());
   }, []);
+
+  // 맥: 켜고 잠시 뒤 새 버전 확인
+  useEffect(() => scheduleStartupUpdateCheck(), []);
 
   // 자동 저장: 저장한 적 있는 콘티를 고치면, 손을 멈추고 잠시 뒤 저장한다 (DropKick과 같음)
   const project = useApp((s) => s.project);

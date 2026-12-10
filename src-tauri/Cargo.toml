@@ -20,6 +20,11 @@ tauri-plugin-pencil = { path = "plugins/tauri-plugin-pencil" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+# 자동 업데이트 · 다시 시작 (맥 · 윈도우만. 아이패드는 App Store/TestFlight로)
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 objc2-foundation = { version = "0.3", features = ["NSString", "NSFileManager", "NSURL", "NSError"] }
 
