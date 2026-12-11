@@ -7,7 +7,16 @@ import { isTauri } from "@tauri-apps/api/core";
 /** 손가락으로 쓰는 기기 (아이패드) */
 export const isTouchDevice = typeof navigator !== "undefined" && navigator.maxTouchPoints > 1;
 
-/** 맥 메뉴처럼 앱 바깥에 그려지는 메뉴를 쓸 수 있는가 (데스크톱 앱만) */
+/** 맥 (아이패드도 스스로를 Mac이라 소개하지만 여기선 상관없다: 단축키 표시만 쓴다) */
+export const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform);
+
+/** 단축키 글: 맥은 ⌘⇧⌥, 윈도우는 Ctrl+Shift+Alt+ ("⌘⇧N" → "Ctrl+Shift+N") */
+export function keyLabel(s: string): string {
+  if (isMac) return s;
+  return s.replace(/⌘/g, "Ctrl+").replace(/⇧/g, "Shift+").replace(/⌥/g, "Alt+").replace(/↩/g, "Enter");
+}
+
+/** 맥 메뉴처럼 앱 바깥에 그려지는 메뉴를 쓸 수 있는가 (데스크톱 앱만. 윈도우는 창 안 메뉴 막대) */
 export const hasNativeMenu = isTauri() && !isTouchDevice;
 
 const LONG_PRESS_MS = 500;

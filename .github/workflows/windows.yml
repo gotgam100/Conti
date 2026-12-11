@@ -1,0 +1,96 @@
+# 윈도우용 Conti 빌드 (GitHub이 빌려 주는 윈도우 컴퓨터에서)
+#
+# - 맥 배포(scripts/release.sh)가 끝나면 그 스크립트가 이 작업을 자동으로 시작한다.
+#   직접 시작: GitHub › Actions › "Windows 빌드" › Run workflow (또는 gh workflow run windows.yml -f publish=true)
+# - publish=true: 같은 버전의 Release에 설치 파일을 올리고 latest.json에 윈도우 항목을 더한다 (자동 업데이트)
+# - publish=false: 빌드만 해서 Actions 화면의 "Artifacts"에 설치 파일을 남긴다 (시험용)
+# - 업데이트 서명 열쇠는 저장소 Secrets의 TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+name: Windows 빌드
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Release에 올리기 (끄면 시험 빌드)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 버전
+        id: v
+        shell: bash
+        run: echo "version=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 빌드 (설치 파일 + 업데이트 서명)
+        if: ${{ env.HAS_KEY == 'true' }}
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --bundles nsis
+
+      - name: 빌드 (서명 열쇠 없음 → 업데이트 파일 없이 시험 빌드)
+        if: ${{ env.HAS_KEY != 'true' }}
+        shell: bash
+        run: |
+          if [ "${{ inputs.publish }}" = "true" ]; then
+            echo "::error::저장소 Secrets에 TAURI_SIGNING_PRIVATE_KEY가 없어서 올릴 수 없습니다 (docs/RELEASE.md 참고)"; exit 1
+          fi
+          npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: 파일 정리
+        id: out
+        shell: bash
+        run: |
+          V=${{ steps.v.outputs.version }}
+          mkdir -p out
+          EXE=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          NAME="Conti_${V}_x64-setup.exe"
+          cp "$EXE" "out/$NAME"
+          [ -f "$EXE.sig" ] && cp "$EXE.sig" "out/$NAME.sig"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -la out
+
+      - name: 시험 빌드 결과 남기기
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Conti-windows
+          path: out/
+
+      - name: Release에 올리기
+        if: ${{ inputs.publish }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          NAME=${{ steps.out.outputs.name }}
+          gh release download "v$V" --pattern latest.json --dir out
+          node scripts/add-windows-to-latest.mjs out/latest.json "$V" "out/$NAME.sig" "$NAME"
+          gh release upload "v$V" "out/$NAME" "out/$NAME.sig" out/latest.json --clobber

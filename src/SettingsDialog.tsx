@@ -7,7 +7,7 @@ import { ALL_RATIOS, ratioLabel } from "./model";
 import { CONTENT_W, GUTTER, MAX_SIDE_W } from "./layout";
 import { patchSettings, resetSettings, useSettings, type AutosaveInterval, type CutNumberStyle, type PlanExport, type ThemeMode } from "./settings";
 import { Group, Popup, Row, SettingsIcon, Switch, type IconName, type IconTone } from "./settingsUi";
-import { isTouchDevice } from "./platform";
+import { isTouchDevice, keyLabel } from "./platform";
 import { isTauri } from "@tauri-apps/api/core";
 import { defaultSaveFolder, type SaveFolder } from "./io";
 import { showHelp } from "./HelpCard";
@@ -139,7 +139,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
                     icon="zoom"
                     tone="teal"
                     label="종이 크기"
-                    info={isTouchDevice ? "두 손가락으로 벌리거나 오므려도 바뀌어요." : "⌘+ / ⌘- / ⌘0 이나 트랙패드 오므리기로도 바꿀 수 있어요."}
+                    info={isTouchDevice ? "두 손가락으로 벌리거나 오므려도 바뀌어요." : keyLabel("⌘+ / ⌘- / ⌘0 이나 트랙패드 오므리기로도 바꿀 수 있어요.")}
                   >
                     <Popup<number>
                       label="종이 크기"

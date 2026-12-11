@@ -5,6 +5,7 @@ import { scrollToScene } from "./board/Board";
 import { contextMenu } from "./menu";
 import { sceneMenu } from "./sceneMenu";
 import { Icon } from "./icons";
+import { keyLabel } from "./platform";
 
 export function Sidebar() {
   const scenes = useApp((s) => s.project.scenes);
@@ -55,7 +56,7 @@ export function Sidebar() {
         <span>씬 {scenes.length}</span>
         <button
           className="tb-btn icon"
-          title="새 씬 (⌘⇧N)"
+          title={keyLabel("새 씬 (⌘⇧N)")}
           onClick={() => {
             const st = getState();
             const i = st.project.scenes.findIndex((s) => s.id === st.activeSceneId);

@@ -25,7 +25,7 @@ import {
 import { autoSave, cmdNew, cmdOpen, cmdSave, confirmDiscard, isAbsPath, projectTitle, saveExport, showError, takePendingOpens } from "./io";
 import { insertImageCuts } from "./board/Board";
 import { setCutImage } from "./board/Board";
-import { hasNativeMenu, installTouchContextMenu, isTouchDevice, preventPageZoom } from "./platform";
+import { hasNativeMenu, installTouchContextMenu, isMac, isTouchDevice, keyLabel, preventPageZoom } from "./platform";
 import { pencilDoubleTap, setDrawTool, type Mode } from "./drawing";
 import { TOOL_INFO, setToolbar, useToolbar, visibleTools, type ToolId } from "./toolbarTools";
 import { ToolbarEditor, ZoomPopover } from "./ToolbarPopovers";
@@ -344,7 +344,7 @@ export function App() {
   }, []);
 
   return (
-    <div className={`app${isTouchDevice ? " touch" : ""}${hasNativeMenu ? " mac" : ""}`}>
+    <div className={`app${isTouchDevice ? " touch" : ""}${hasNativeMenu && isMac ? " mac" : ""}`}>
       <div className="titlebar" data-tauri-drag-region>
         <span className="titlebar-path" data-tauri-drag-region>
           {projectTitle(path)}
@@ -358,7 +358,7 @@ export function App() {
       {/* 도구모음 (DropKick과 같은 배치): 왼쪽 = 사이드바 칸, 가운데 = 보기 전환, 오른쪽 = 도구 */}
       <div className={`toolbar${settings.sidebar ? " with-sidebar" : ""}`}>
         <div className="toolbar-left">
-          <button className={`tb-btn icon${settings.sidebar ? " on" : ""}`} title="사이드바 (⌘⇧L)" onClick={() => runCommand("toggle_sidebar")}>
+          <button className={`tb-btn icon${settings.sidebar ? " on" : ""}`} title={keyLabel("사이드바 (⌘⇧L)")} onClick={() => runCommand("toggle_sidebar")}>
             <Icon name="sidebar" />
           </button>
           {/* 아이패드·웹: 메뉴 막대가 없어서 설정과 파일을 여기에 둔다 (맥은 메뉴 막대) */}
@@ -390,17 +390,17 @@ export function App() {
         <div className="toolbar-main">
           <span className="toolbar-balance" />
           <div className="toolbar-center">
-            <button className={`tb-btn view${view === "board" ? " on" : ""}`} onClick={() => setUi({ view: "board" })} title="콘티 (⌘1)">
+            <button className={`tb-btn view${view === "board" ? " on" : ""}`} onClick={() => setUi({ view: "board" })} title={keyLabel("콘티 (⌘1)")}>
               <Icon name="board" size={15} /> <span className="tb-label">콘티</span>
             </button>
-            <button className={`tb-btn view${view === "plan" ? " on" : ""}`} onClick={() => setUi({ view: "plan" })} title="플로어 플랜 (⌘2)">
+            <button className={`tb-btn view${view === "plan" ? " on" : ""}`} onClick={() => setUi({ view: "plan" })} title={keyLabel("플로어 플랜 (⌘2)")}>
               <Icon name="plan" size={15} /> <span className="tb-label">플로어 플랜</span>
             </button>
           </div>
           <div className="toolbar-right">
             {visibleTools(toolbar).map((id) => {
               const info = TOOL_INFO[id];
-              const title = info.key ? `${info.label} (${info.key})` : info.label;
+              const title = info.key ? `${info.label} (${keyLabel(info.key)})` : info.label;
               if (id === "zoom")
                 return (
                   <button
@@ -466,7 +466,7 @@ export function App() {
 function SaveBadge() {
   const dirty = useApp((s) => s.dirty);
   const saving = useApp((s) => s.saving);
-  if (saving === "error") return <span className="doc-dirty error" title="자동 저장하지 못했어요. ⌘S로 다시 저장해 보세요.">저장하지 못함</span>;
+  if (saving === "error") return <span className="doc-dirty error" title={keyLabel("자동 저장하지 못했어요. ⌘S로 다시 저장해 보세요.")}>저장하지 못함</span>;
   if (dirty) return <span className="doc-dirty" title="저장하지 않은 변경 사항">수정됨</span>;
   return null;
 }

@@ -26,3 +26,30 @@ APPLE_SIGNING_IDENTITY="Developer ID Application: 이름 (팀ID)" ./scripts/rele
 ## 업데이트 서명 열쇠
 
 - Conti와 DropKick이 같은 열쇠(`~/.tauri/dropkick-updater.key`)를 씁니다. 따로 쓰고 싶으면 새 열쇠를 만들고 `tauri.conf.json`의 `pubkey`를 바꾼 뒤, `UPDATER_KEY=... UPDATER_KEY_PASSWORD_ITEM=... ./scripts/release.sh`로 배포합니다. 단, **이미 설치된 앱은 예전 열쇠로 서명된 업데이트만 받으므로** 첫 배포 전에 정하는 것이 좋습니다.
+
+## 윈도우
+
+윈도우용은 GitHub이 빌려 주는 윈도우 컴퓨터(GitHub Actions)에서 만듭니다 (`.github/workflows/windows.yml`).
+
+### 처음 한 번: 업데이트 서명 열쇠를 GitHub에 등록
+
+윈도우 업데이트 파일에도 맥과 같은 열쇠로 서명해야 합니다. 터미널에서 아래 두 줄을 실행하면 열쇠와 암호가 **이 저장소의 비밀 값(Secrets)** 으로 들어갑니다. 화면에는 나오지 않고, Actions 기록에도 가려져서 보입니다.
+
+```bash
+gh secret set TAURI_SIGNING_PRIVATE_KEY --repo gotgam100/Conti < ~/.tauri/dropkick-updater.key
+```
+
+```bash
+security find-generic-password -s dropkick-updater-key -w | gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo gotgam100/Conti
+```
+
+### 배포할 때
+
+- 맥 배포(`./scripts/release.sh`)가 끝나면 **윈도우 빌드가 자동으로 시작**됩니다. 10~20분 뒤 같은 Release에 `Conti_<버전>_x64-setup.exe`가 붙고, `latest.json`에 윈도우 항목이 더해져 윈도우 앱도 자동 업데이트됩니다.
+- 그래서 배포 전에 코드를 **커밋하고 `git push`** 해 두어야 합니다. (스크립트가 확인합니다)
+- 직접 다시 돌리려면: GitHub › Actions › **Windows 빌드** › Run workflow. `publish`를 끄면 Release에 올리지 않고 Actions 화면의 Artifacts에만 설치 파일을 남깁니다 (시험용).
+
+### 받는 사람 (윈도우)
+
+- `Conti_<버전>_x64-setup.exe`를 받아 실행합니다. 코드 서명 인증서가 없어서 처음에 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누릅니다.
+- 기본 저장 폴더는 **문서 › Conti**이고 설정에서 바꿀 수 있습니다.

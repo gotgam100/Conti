@@ -1,7 +1,7 @@
 /**
  * 우클릭 메뉴. 맥 앱에서는 맥 기본 메뉴(Tauri)를 띄우고, 아이패드와 브라우저에서는 비슷한 모양의 메뉴를 그린다.
  */
-import { hasNativeMenu } from "./platform";
+import { hasNativeMenu, keyLabel } from "./platform";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type MenuEntry =
@@ -126,7 +126,7 @@ export function FallbackMenu() {
         >
           <span className="fmenu-check">{e.checked ? "✓" : ""}</span>
           <span>{e.label}</span>
-          {e.shortcut && <span className="fmenu-key">{e.shortcut.replace("CmdOrCtrl+", "⌘").replace("Shift+", "⇧")}</span>}
+          {e.shortcut && <span className="fmenu-key">{keyLabel(e.shortcut.replace("CmdOrCtrl+", "⌘").replace("Shift+", "⇧"))}</span>}
         </div>
       );
     });

@@ -33,6 +33,11 @@ NOTES="release-notes/${VERSION}.md"
 [[ "$VERSION" == "$PKG_VERSION" ]] || { echo "✗ 버전이 다릅니다: tauri.conf.json $VERSION / package.json $PKG_VERSION"; exit 1; }
 [[ -f "$NOTES" ]] || { echo "✗ $NOTES 에 이번 버전의 바뀐 점을 써 주세요"; exit 1; }
 [[ -f "$UPDATER_KEY" ]] || { echo "✗ 업데이트 서명 열쇠가 없습니다: $UPDATER_KEY (docs/RELEASE.md 참고)"; exit 1; }
+if [[ $PUBLISH == 1 ]]; then
+  # 윈도우 빌드는 GitHub에 올라간 코드로 하므로, 이 맥의 코드가 먼저 올라가 있어야 한다
+  git fetch -q origin main
+  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "✗ 먼저 커밋하고 git push 해 주세요 (윈도우 빌드는 GitHub의 main으로 합니다)"; exit 1; }
+fi
 if [[ $PUBLISH == 1 ]] && gh release view "v$VERSION" --repo "$RELEASE_REPO" >/dev/null 2>&1; then
   echo "✗ v$VERSION 은 이미 올라가 있습니다. 버전을 올려 주세요."; exit 1
 fi
@@ -89,6 +94,9 @@ if [[ $PUBLISH == 1 ]]; then
   echo "▶ GitHub Release 올리기: $RELEASE_REPO v$VERSION"
   gh release create "v$VERSION" --repo "$RELEASE_REPO" --title "Conti $VERSION" --notes-file "$BODY" \
     "$OUT/Conti_${VERSION}_universal.dmg" "$OUT/$UPDATE_NAME" "$OUT/$UPDATE_NAME.sig" "$OUT/latest.json"
+  echo "▶ 윈도우 빌드 시작 (GitHub Actions, 10~20분 뒤 같은 Release에 윈도우 설치 파일이 붙습니다)"
+  gh workflow run windows.yml --repo "$RELEASE_REPO" --ref main -f publish=true \
+    || echo "  ⚠︎ 윈도우 빌드를 시작하지 못했습니다. GitHub › Actions › Windows 빌드에서 직접 시작하세요."
   echo "✅ 완료: https://github.com/$RELEASE_REPO/releases/tag/v$VERSION"
 else
   echo "✅ 완료 (올리지 않음): $OUT"

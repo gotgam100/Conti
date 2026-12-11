@@ -119,6 +119,21 @@ fn percent_decode(input: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// 윈도우(· 리눅스)는 탐색기에서 .conti를 더블클릭하면 파일 경로가 실행 인자로 온다.
+/// 맥 · 아이패드는 RunEvent::Opened로 받는다.
+fn startup_opens() -> PendingOpens {
+    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
+    {
+        let files: Vec<String> = std::env::args()
+            .skip(1)
+            .filter(|a| a.to_lowercase().ends_with(".conti") && Path::new(a).is_file())
+            .collect();
+        return PendingOpens(Mutex::new(files));
+    }
+    #[allow(unreachable_code)]
+    PendingOpens::default()
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
@@ -139,12 +154,22 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &PredefinedMenuItem::separator(app)?,
             &item("settings", "설정…", Some("CmdOrCtrl+,"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::hide(app, Some("Conti 가리기"))?,
-            &PredefinedMenuItem::hide_others(app, Some("기타 가리기"))?,
-            &PredefinedMenuItem::separator(app)?,
             &item("quit", "Conti 종료", Some("CmdOrCtrl+Q"))?,
         ],
     )?;
+    // 가리기는 맥에만 있다 (윈도우 메뉴에는 넣지 않는다)
+    #[cfg(target_os = "macos")]
+    {
+        let at = app_menu.items()?.len() - 1;
+        app_menu.insert_items(
+            &[
+                &PredefinedMenuItem::hide(app, Some("Conti 가리기"))?,
+                &PredefinedMenuItem::hide_others(app, Some("기타 가리기"))?,
+                &PredefinedMenuItem::separator(app)?,
+            ],
+            at,
+        )?;
+    }
 
     let file_menu = Submenu::with_items(
         app,
@@ -216,7 +241,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_pencil::init())
-        .manage(PendingOpens::default());
+        .manage(startup_opens());
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
