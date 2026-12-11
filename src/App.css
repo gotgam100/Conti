@@ -31,6 +31,7 @@
   --sel-soft: rgba(47, 111, 222, 0.1);
   --field: #ffffff;
   --raised: #ffffff;
+  --tb-on: #ffffff;
   --menu: rgba(250, 249, 247, 0.98);
   --sidebar-width: 250px;
   color-scheme: light dark;
@@ -49,6 +50,7 @@
     --button-hover: rgba(255, 255, 255, 0.06);
     --field: #2c2c2f;
     --raised: #343437;
+    --tb-on: #262628;
     --menu: rgba(44, 44, 47, 0.98);
   }
 }
@@ -68,6 +70,7 @@
   --button-hover: rgba(255, 255, 255, 0.06);
   --field: #2c2c2f;
   --raised: #343437;
+  --tb-on: #262628;
   --menu: rgba(44, 44, 47, 0.98);
 }
 
@@ -250,7 +253,7 @@ textarea {
   background: var(--button-hover);
 }
 .tb-btn.on {
-  background: var(--raised);
+  background: var(--tb-on);
   border-color: var(--border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   color: var(--caret);
@@ -362,7 +365,7 @@ textarea {
   padding: 0 8px 0 18px;
   color: var(--muted);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0.02em;
 }
 .scene-list {
@@ -400,7 +403,7 @@ textarea {
   width: 38px;
   flex-shrink: 0;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 .scene-row.active .scene-num {
@@ -414,14 +417,14 @@ textarea {
 }
 .scene-loc {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .scene-loc.muted {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: 600;
 }
 .scene-meta {
   color: var(--muted);
@@ -453,12 +456,12 @@ textarea {
 .scene-sub button.on {
   background: var(--selection);
   color: var(--caret);
-  font-weight: 600;
+  font-weight: 800;
 }
 .sub-count {
   margin-left: auto;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 700;
   opacity: 0.7;
 }
 .side-drop-line {
@@ -471,6 +474,72 @@ textarea {
   padding: 10px 18px 14px;
   color: var(--muted);
   font-size: 11px;
+}
+
+/* ---------- 아래 상태 막대 (DropKick과 같음) ---------- */
+.statusbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 20px;
+  /* 아이패드: 아래 홈 막대 자리만큼 높인다 */
+  height: calc(28px + env(safe-area-inset-bottom) * 0.6);
+  padding: 0 16px calc(env(safe-area-inset-bottom) * 0.6);
+  border-top: 1px solid var(--border);
+  background: var(--chrome);
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.status-style {
+  color: var(--ink);
+  font-weight: 800;
+}
+.status-scene {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-counts {
+  display: inline-flex;
+  gap: 12px;
+}
+.status-page {
+  color: var(--ink);
+}
+.status-spacer {
+  flex: 1;
+}
+.status-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 14px;
+  margin: 0 -4px;
+  background: var(--border);
+}
+.status-save-error {
+  color: var(--caret);
+}
+
+/* 앱 둘레(제목 막대·도구 막대·사이드바·상태 막대·펼침 메뉴) 글씨는 DropKick처럼 한 단계 두껍게:
+ * 다크 600, 라이트 500 (밝은 바탕에서는 더 두꺼워 보여서). :where()라 따로 정한 굵기는 덮지 않는다 */
+:where(.titlebar, .toolbar, .sidebar, .statusbar, .fmenu) {
+  font-weight: 600;
+}
+:where(:root[data-theme="light"]) :where(.titlebar, .toolbar, .sidebar, .statusbar, .fmenu) {
+  font-weight: 500;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root:not([data-theme="dark"])) :where(.titlebar, .toolbar, .sidebar, .statusbar, .fmenu) {
+    font-weight: 500;
+  }
+}
+:where(.titlebar, .toolbar, .sidebar, .statusbar, .fmenu) :where(button, input, kbd, select) {
+  font-weight: inherit;
 }
 
 /* ---------- 책상과 종이 ---------- */
@@ -1744,6 +1813,7 @@ body {
   .plan-bar,
   .tool-palette,
   .cut-strip,
+  .statusbar,
   .settings-mac {
     zoom: 1.18;
   }
@@ -3232,6 +3302,21 @@ body {
 .about-github-btn:hover {
   background: var(--caret);
   color: #fff;
+}
+.about-other-apps {
+  margin-top: 8px;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.about-other-apps:hover {
+  color: var(--caret);
 }
 .about-copyright {
   margin: 0;

@@ -31,6 +31,7 @@ import { TOOL_INFO, setToolbar, useToolbar, visibleTools, type ToolId } from "./
 import { ToolbarEditor, ZoomPopover } from "./ToolbarPopovers";
 import { ProjectFilesDialog } from "./ProjectFilesDialog";
 import { HelpCard } from "./HelpCard";
+import { StatusBar } from "./StatusBar";
 import { AboutDialog, showAbout } from "./AboutDialog";
 import { checkForUpdate, scheduleStartupUpdateCheck } from "./updater";
 import { tidyScene } from "./board/tidy";
@@ -441,6 +442,7 @@ export function App() {
         {settings.sidebar && <Sidebar />}
         {view === "board" ? <Board /> : <PlanView />}
       </div>
+      <StatusBar />
 
       {/* 도구 막대 바깥에 그린다 (아이패드에서는 도구 막대가 확대돼 있어 위치가 어긋나므로) */}
       {editorAt && <ToolbarEditor entries={toolbar} anchor={editorAt} onChange={setToolbar} onClose={closeEditor} />}

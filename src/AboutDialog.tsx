@@ -1,10 +1,11 @@
 /**
- * Conti 정보 창 (DropKick 정보 창과 같은 모양): 아이콘 · 이름 · 버전 · 프로그램 정보(GitHub) · 저작권 · 닫기
+ * Conti 정보 창 (DropKick 정보 창과 같은 모양): 아이콘 · 이름 · 버전 · 프로그램 정보(GitHub) · 개발자의 다른 앱 · 저작권 · 닫기
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 
 const GITHUB_URL = "https://github.com/gotgam100/Conti";
+const OTHER_APPS_URL = "https://apps.apple.com/kr/developer/seunghwa-baek/id1892791489";
 
 let open = false;
 const listeners = new Set<() => void>();
@@ -41,17 +42,17 @@ export function AboutDialog() {
   }, [on]);
   if (!on) return null;
 
-  const openGithub = async () => {
+  const openLink = async (url: string) => {
     try {
       if (isTauri()) {
         const { openUrl } = await import("@tauri-apps/plugin-opener");
-        await openUrl(GITHUB_URL);
+        await openUrl(url);
         return;
       }
     } catch {
       /* 아래에서 브라우저로 */
     }
-    window.open(GITHUB_URL, "_blank", "noopener,noreferrer");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -61,8 +62,11 @@ export function AboutDialog() {
         <h2 className="about-app-title">Conti</h2>
         <p className="about-app-version">버전 {version}</p>
         <div className="about-spacer" />
-        <button type="button" className="about-github-btn" onClick={() => void openGithub()}>
+        <button type="button" className="about-github-btn" onClick={() => void openLink(GITHUB_URL)}>
           프로그램 정보
+        </button>
+        <button type="button" className="about-other-apps" onClick={() => void openLink(OTHER_APPS_URL)}>
+          개발자의 다른 앱
         </button>
         <div className="about-spacer" />
         <p className="about-copyright">© 2026 Conti. All rights reserved.</p>
