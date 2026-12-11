@@ -81,9 +81,18 @@ node scripts/make-latest-json.mjs "$VERSION" "$OUT/$UPDATE_NAME.sig" "$UPDATE_NA
 
 BODY="$OUT/release-body.md"
 {
-  echo "**설치하려면 \`Conti_${VERSION}_universal.dmg\`를 받으세요.**"
+  echo "## 내려받기 (베타)"
   echo
-  echo "> \`latest.json\`과 \`updater-\` 로 시작하는 파일은 앱의 자동 업데이트가 쓰는 파일이라 받지 않아도 됩니다."
+  echo "| 컴퓨터 | 받을 파일 |"
+  echo "| --- | --- |"
+  echo "| **맥** (Apple Silicon · 인텔, macOS 13 이상) | \`Conti_${VERSION}_universal.dmg\` |"
+  echo "| **윈도우** (64비트, Windows 10 · 11) | \`Conti_${VERSION}_x64-setup.exe\` |"
+  echo
+  echo "- 맥: \`.dmg\`를 열고 Conti를 응용 프로그램 폴더로 끌어 놓습니다."
+  echo "- 윈도우: \`.exe\`를 실행합니다. \"Windows의 PC 보호\" 창이 뜨면 **추가 정보 → 실행**을 누릅니다."
+  echo "- 윈도우 파일은 맥 파일보다 10~20분 늦게 붙습니다."
+  echo
+  echo "> \`latest.json\`, \`.sig\`, \`updater-\` 로 시작하는 파일은 앱의 자동 업데이트가 쓰는 파일이라 받지 않아도 됩니다."
   echo
   echo "---"
   echo
