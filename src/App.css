@@ -1998,26 +1998,6 @@ body {
   }
 }
 
-/* ---------- 설정: 왼쪽 메뉴 글자를 크게 ---------- */
-.settings-nav {
-  flex-basis: 200px;
-}
-.settings-nav-title {
-  font-size: 17px;
-}
-.settings-nav-item {
-  height: 38px;
-  gap: 10px;
-  font-size: 15px;
-}
-.settings-nav-item .settings-icon {
-  width: 26px;
-  height: 26px;
-}
-.settings-main-head h2 {
-  font-size: 19px;
-}
-
 /* ---------- 아이패드 콘티 저장·열기 창 (ProjectFilesDialog) ---------- */
 .project-files-hint {
   margin: 0 4px 12px;
